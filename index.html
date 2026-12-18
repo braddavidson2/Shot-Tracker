@@ -16,11 +16,12 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-body.hasbar{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+body.gameview{height:100vh;height:100dvh;overflow:hidden;padding:0;overscroll-behavior:none}
+body.gameview #app{height:100%}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--chip);font-weight:600}
 button:disabled{opacity:.4}
-header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px}
+header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
 header.top h1{flex:1;margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header.top button{background:rgba(255,255,255,.16);color:#fff;min-width:44px}
 main{max-width:520px;margin:0 auto;padding:12px}
@@ -35,10 +36,6 @@ main{max-width:520px;margin:0 auto;padding:12px}
 .game .t{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:17px}
 .game .s{font-size:13px;color:var(--mute);margin-top:4px}
 .score{font-variant-numeric:tabular-nums}
-.scorebar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:2px 0 10px;text-align:center}
-.scorebar .nm{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scorebar .score{font-size:32px;font-weight:800}
-.scorebar small{font-size:11px;font-weight:600;color:var(--mute);display:block}
 .chips{display:flex;gap:6px;margin-bottom:10px}
 .chips button{flex:1;min-height:40px;border-radius:999px}
 .chips button.on{background:var(--brand);color:#fff}
@@ -49,17 +46,29 @@ main{max-width:520px;margin:0 auto;padding:12px}
 .side span{font-size:12.5px;color:var(--mute)}
 .side.us small{color:var(--us)}.side.opp small{color:var(--opp)}
 .side.us.on{border-color:var(--us);background:rgba(29,78,216,.10)}
-.side.opp.on{border-color:var(--opp);background:rgba(194,65,12,.10)}
+.side.opp.on{border-color:var(--opp);background:rgba(194,65,12,.12)}
 .link{background:none;min-height:36px;color:var(--us);padding:0 4px;font-weight:600;font-size:14px}
-.rinkwrap{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden;line-height:0}
+.rinkwrap{background:var(--card);border-radius:14px;border:1px solid var(--line);overflow:hidden;line-height:0}
 svg.rink{width:100%;height:auto;display:block;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);margin:8px 2px 0;align-items:center;flex-wrap:wrap}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--save);vertical-align:-1px;margin-right:4px}
 .dia{display:inline-block;width:10px;height:10px;background:var(--goal);transform:rotate(45deg);vertical-align:0;margin-right:5px}
-#bar{position:fixed;left:0;right:0;bottom:0;z-index:6}
-.bar{background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;box-shadow:0 -6px 20px rgba(0,0,0,.12)}
-.bar .info{font-size:13px;color:var(--mute);text-align:center;margin-bottom:6px;min-height:18px}
-.bar .row button{min-height:58px;font-size:20px;font-weight:800;letter-spacing:.03em}
+/* game screen: fits one screen, no scrolling */
+.gwrap{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+.gwrap header.top{flex:none}
+.gscore{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px 12px 0}
+.gscore .nm{font-size:14px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gscore .score{font-size:26px;font-weight:800;line-height:1.1}
+.gwrap .chips{flex:none;margin:0;padding:6px 12px 0}
+.gwrap .chips button{min-height:36px}
+.gwrap .sides{flex:none;margin:0;padding:6px 12px 0}
+.gwrap .side{min-height:0;padding:6px 10px}
+.rinkbox{flex:1 1 0;min-height:0;padding:6px 12px;display:flex}
+.rinkbox svg.rink{flex:1 1 0;min-width:0;min-height:0;width:auto;height:auto}
+.bar{flex:none;background:var(--card);border-top:1px solid var(--line);padding:6px 12px calc(8px + env(safe-area-inset-bottom));width:100%}
+.bar .info{font-size:13px;color:var(--mute);text-align:center;margin-bottom:5px;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .row button{min-height:56px;font-size:20px;font-weight:800;letter-spacing:.03em}
+.bar .row button.sm{font-size:16px;font-weight:700;letter-spacing:0}
 .btn-save{background:var(--save);color:#fff;flex:2}
 .btn-goal{background:var(--goal);color:#fff;flex:2}
 .btn-x{flex:.8}
@@ -80,31 +89,31 @@ textarea.ro{min-height:64px;font-size:12px;word-break:break-all}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
 .sheet h3{margin:0 0 4px;font-size:19px}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pills button{min-height:38px;border-radius:999px;font-size:14px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pills button{min-height:44px;border-radius:999px;font-size:16px}
 .pills button.on{background:var(--brand);color:#fff}
 .danger{background:rgba(220,38,38,.12);color:var(--goal)}
 .log{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;color:#fff}
 .tag.save{background:var(--save)}.tag.goal{background:var(--goal)}
-.log .x{min-height:36px;min-width:36px;padding:0;background:none;color:var(--mute)}
+.log .x{min-height:40px;min-width:40px;padding:0;background:none;color:var(--mute);font-size:17px}
 details summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:#111c;color:#fff;padding:8px 14px;border-radius:999px;z-index:30;opacity:0;transition:.2s;pointer-events:none;font-size:14px;backdrop-filter:blur(6px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-.warn{background:#fef3c7;color:#78350f;border-radius:12px;padding:10px;font-size:13px;margin-bottom:12px}
+.warn{background:#fef3c7;color:#78350f;border-radius:12px;padding:10px;font-size:13px;margin:10px 0}
 .syncchip{display:block;width:100%;background:none;min-height:30px;font-size:13px;color:var(--mute);text-align:left;padding:0 2px;margin-bottom:6px;font-weight:500}
 .empty{text-align:center;color:var(--mute);padding:28px 8px}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<div id="bar"></div>
 <div id="modal"></div>
 <div id="toast"></div>
 <script>
 (function(){
 'use strict';
 var KEY='youthHockeyShotTracker.v1';
+var OUR_DEFAULT='Our Goalie',OPP_DEFAULT='Opp Goalie';
 var store={ok:true};
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -117,10 +126,11 @@ var lastTick=0;
 function tick(){lastTick=Math.max(Date.now(),lastTick+1);return lastTick}
 function touch(r){r.u=tick();return r}
 function normalize(d){d=d&&typeof d==='object'?d:{};
-  var hadSettings=!!d.settings&&typeof d.settings==='object';
-  d.settings=Object.assign({team:'Our Team',goalies:[]},d.settings||{});
+  var had=!!d.settings&&typeof d.settings==='object';
+  d.settings=Object.assign({team:'Our Team',goalies:[],oppGoalies:[]},d.settings||{});
   if(!Array.isArray(d.settings.goalies))d.settings.goalies=[];
-  if(typeof d.settings.u!=='number')d.settings.u=hadSettings?1:0;
+  if(!Array.isArray(d.settings.oppGoalies))d.settings.oppGoalies=[];
+  if(typeof d.settings.u!=='number')d.settings.u=had?1:0;
   d.games=Array.isArray(d.games)?d.games:[];d.shots=Array.isArray(d.shots)?d.shots:[];
   d.games.forEach(function(g){if(typeof g.u!=='number')g.u=g.created||1;});
   d.shots.forEach(function(x){if(typeof x.u!=='number')x.u=x.ts||1;});
@@ -131,6 +141,20 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){st
 function save(){persist();scheduleSync()}
 function G(){return db.games.filter(function(g){return !g.del})}
 function S(){return db.shots.filter(function(x){return !x.del})}
+/* one-time: make sure goalies from games recorded before the Settings lists existed are in the lists */
+function migrate(){
+  if(db.settings.mig)return;
+  var ch=false;
+  function add(list,n,def){if(n&&n!==def&&list.indexOf(n)<0){list.push(n);ch=true}}
+  G().forEach(function(g){add(db.settings.goalies,g.ourGoalie,OUR_DEFAULT);add(db.settings.oppGoalies,g.oppGoalie,OPP_DEFAULT)});
+  S().forEach(function(s){add(s.side==='us'?db.settings.goalies:db.settings.oppGoalies,s.goalie,s.side==='us'?OUR_DEFAULT:OPP_DEFAULT)});
+  db.settings.mig=1;
+  if(ch)touch(db.settings);
+  persist();
+}
+migrate();
+function ourList(){return db.settings.goalies.slice()}
+function oppList(){return [OPP_DEFAULT].concat(db.settings.oppGoalies.filter(function(n){return n!==OPP_DEFAULT}))}
 
 var ui={view:'home',gameId:null,side:'us',pending:null,modal:null,
   an:{side:'us',goalie:'all',games:null,show:'all',open:false}};
@@ -154,14 +178,16 @@ function sortedGames(){return G().sort(function(a,b){return (b.date||'').localeC
 function goalieLabel(s){if(s.side==='us')return s.goalie;var g=getGame(s.gameId);return s.goalie+' ('+(g?g.opponent:'?')+')'}
 function uniq(a){return a.filter(function(v,i){return v&&a.indexOf(v)===i})}
 
-/* ---------- rink drawing ---------- */
+/* ---------- rink drawing (ice colour: blue = our goalie, orange = opposing goalie) ---------- */
+var ICE={us:{fill:'#dcecff',edge:'#1d4ed8',crease:'#b5d6ff'},opp:{fill:'#ffe3c4',edge:'#c2410c',crease:'#ffc58f'}};
 function rinkSVG(markers,o){o=o||{};
+  var c=ICE[o.side==='opp'?'opp':'us'];
   var h='<svg class="rink" viewBox="0 18 85 82" '+(o.tap?'data-action="rink" ':'')+'xmlns="http://www.w3.org/2000/svg">';
-  h+='<path d="M0,0H85V72A28,28 0 0 1 57,100H28A28,28 0 0 1 0,72Z" fill="#f3f8fd" stroke="#334155" stroke-width="1"/>';
-  h+='<rect x="0" y="24" width="85" height="2" fill="#2563eb" opacity=".75"/>';
+  h+='<path d="M0,0H85V72A28,28 0 0 1 57,100H28A28,28 0 0 1 0,72Z" fill="'+c.fill+'" stroke="'+c.edge+'" stroke-width="1.2"/>';
+  h+='<rect x="0" y="24" width="85" height="2" fill="#2563eb" opacity=".6"/>';
   h+='<line x1="5.8" y1="89" x2="79.2" y2="89" stroke="#dc2626" stroke-width=".6"/>';
   [20.5,64.5].forEach(function(cx){h+='<circle cx="'+cx+'" cy="69" r="15" fill="none" stroke="#dc2626" stroke-width=".5" opacity=".8"/><circle cx="'+cx+'" cy="69" r="1" fill="#dc2626"/>'});
-  h+='<path d="M36.5,89A6,6 0 0 1 48.5,89Z" fill="#bfe3ff" stroke="#dc2626" stroke-width=".5"/>';
+  h+='<path d="M36.5,89A6,6 0 0 1 48.5,89Z" fill="'+c.crease+'" stroke="#dc2626" stroke-width=".5"/>';
   h+='<rect x="39.5" y="89" width="6" height="3.3" fill="#e2e8f0" stroke="#334155" stroke-width=".5"/>';
   if(o.zones){
     var d='stroke="#64748b" stroke-width=".35" stroke-dasharray="1.5 1.2" opacity=".8"';
@@ -188,7 +214,7 @@ function homeView(){
   h+='<button class="syncchip" data-action="nav" data-view="settings" aria-label="Team sync settings"><span data-stat></span></button>';
   h+='<button class="primary" data-action="new-game">＋ New game</button><div style="height:10px"></div>';
   h+='<div class="btnrow"><button data-action="nav" data-view="analyze">📊 Analyze games</button><button data-action="nav" data-view="settings">⚙︎ Settings &amp; sync</button></div>';
-  if(!gs.length)h+='<div class="empty">No games yet.<br>Tap <b>New game</b> to start tracking shots from the bench.</div>';
+  if(!gs.length)h+='<div class="empty">No games yet.<br>Add your goalies in <b>Settings</b>, then tap <b>New game</b> to start tracking shots from the bench.</div>';
   gs.forEach(function(g){
     var sh=S().filter(function(s){return s.gameId===g.id});
     var us=stats(sh.filter(function(s){return s.side==='us'})),op=stats(sh.filter(function(s){return s.side==='opp'}));
@@ -200,31 +226,7 @@ function homeView(){
   return h+'</main>';
 }
 
-function gameView(){
-  var g=getGame(ui.gameId);if(!g){ui.view='home';return homeView();}
-  var sh=S().filter(function(s){return s.gameId===g.id});
-  var us=sh.filter(function(s){return s.side==='us'}),op=sh.filter(function(s){return s.side==='opp'});
-  var su=stats(us),so=stats(op);
-  var cur=ui.side==='us'?us:op;
-  var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>vs '+esc(g.opponent)+'</h1><button data-action="edit-game" aria-label="Game options">⋯</button></header><main>';
-  h+='<div class="scorebar"><div class="nm">'+esc(db.settings.team)+'<small>goals</small></div><div class="score">'+so.g+' – '+su.g+'</div><div class="nm">'+esc(g.opponent)+'<small>goals</small></div></div>';
-  h+='<div class="mute" style="text-align:center;margin:-4px 0 8px" data-stat-on></div>';
-  h+='<div class="chips">'+['1','2','3','OT'].map(function(p){return '<button class="'+(g.period===p?'on':'')+'" data-action="period" data-p="'+p+'">'+(p==='OT'?'OT':'P'+p)+'</button>'}).join('')+'</div>';
-  h+='<div class="sides">'+
-    '<button class="side us '+(ui.side==='us'?'on':'')+'" data-action="side" data-side="us"><small>OUR GOALIE</small><b>'+esc(g.ourGoalie)+'</b><span>'+su.n+' SA · '+su.s+' SV · '+su.g+' GA · '+svp(su.s,su.n)+'</span></button>'+
-    '<button class="side opp '+(ui.side==='opp'?'on':'')+'" data-action="side" data-side="opp"><small>OPPOSING GOALIE</small><b>'+esc(g.oppGoalie)+'</b><span>'+so.n+' SA · '+so.s+' SV · '+so.g+' GA · '+svp(so.s,so.n)+'</span></button></div>';
-  h+='<div class="row"><span class="mute grow">'+(ui.side==='us'?'Shots against OUR goalie':'Shots against the OPPOSING goalie')+'</span><button class="link" data-action="goalie-edit">Change goalie</button></div>';
-  h+='<div class="rinkwrap">'+rinkSVG(cur,{tap:true,pending:ui.pending})+'</div>'+LEGEND;
-  h+='<div class="card" style="margin-top:12px"><h2>Shot log</h2>';
-  if(!sh.length)h+='<div class="mute">No shots yet.</div>';
-  sh.slice().reverse().slice(0,40).forEach(function(s){
-    h+='<div class="log"><span class="tag '+s.result+'">'+(s.result==='goal'?'GOAL':'SAVE')+'</span><span class="grow">'+esc(s.goalie)+' <span class="mute">'+(s.side==='us'?'(ours)':'(opp)')+' · P'+esc(s.period)+' · '+zoneOf(s.x,s.y)+' · '+dist(s)+' ft</span></span><button class="x" data-action="del-shot" data-id="'+s.id+'" aria-label="Delete shot">✕</button></div>';
-  });
-  return h+'</div></main>';
-}
-
-function barView(){
-  var g=getGame(ui.gameId);if(!g)return '';
+function barView(g){
   var p=ui.pending;
   if(p){
     var who=ui.side==='us'?g.ourGoalie:g.oppGoalie;
@@ -233,8 +235,27 @@ function barView(){
       '<button class="btn-save" data-action="record" data-result="save">SAVE</button>'+
       '<button class="btn-goal" data-action="record" data-result="goal">GOAL</button></div></div>';
   }
-  var any=S().some(function(s){return s.gameId===g.id});
-  return '<div class="bar"><div class="info">Tap the rink where the shot was taken from</div><div class="row"><button class="btn-undo" data-action="undo" '+(any?'':'disabled')+'>↩ Undo last shot</button></div></div>';
+  var n=S().filter(function(s){return s.gameId===g.id}).length;
+  return '<div class="bar"><div class="info">Tap the rink where the shot was taken from</div><div class="row">'+
+    '<button class="btn-undo sm" data-action="undo" '+(n?'':'disabled')+'>↩ Undo last shot</button>'+
+    '<button class="btn-undo sm" data-action="open-log">☰ Shot log ('+n+')</button></div></div>';
+}
+
+function gameView(){
+  var g=getGame(ui.gameId);if(!g){ui.view='home';return homeView();}
+  var sh=S().filter(function(s){return s.gameId===g.id});
+  var us=sh.filter(function(s){return s.side==='us'}),op=sh.filter(function(s){return s.side==='opp'});
+  var su=stats(us),so=stats(op);
+  var cur=ui.side==='us'?us:op;
+  var h='<div class="gwrap"><header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>vs '+esc(g.opponent)+'</h1><button data-action="edit-game" aria-label="Game options">⋯</button></header>';
+  h+='<div class="gscore"><div class="nm">'+esc(db.settings.team)+'</div><div class="score">'+so.g+' – '+su.g+'</div><div class="nm">'+esc(g.opponent)+'</div></div>';
+  h+='<div class="chips">'+['1','2','3','OT'].map(function(p){return '<button class="'+(g.period===p?'on':'')+'" data-action="period" data-p="'+p+'">'+(p==='OT'?'OT':'P'+p)+'</button>'}).join('')+'</div>';
+  h+='<div class="sides">'+
+    '<button class="side us '+(ui.side==='us'?'on':'')+'" data-action="side" data-side="us"><small>OUR GOALIE'+(ui.side==='us'?' · CHANGE ›':'')+'</small><b>'+esc(g.ourGoalie)+'</b><span>'+su.n+' SA · '+su.s+' SV · '+su.g+' GA · '+svp(su.s,su.n)+'</span></button>'+
+    '<button class="side opp '+(ui.side==='opp'?'on':'')+'" data-action="side" data-side="opp"><small>OPP GOALIE'+(ui.side==='opp'?' · CHANGE ›':'')+'</small><b>'+esc(g.oppGoalie)+'</b><span>'+so.n+' SA · '+so.s+' SV · '+so.g+' GA · '+svp(so.s,so.n)+'</span></button></div>';
+  h+='<div class="rinkbox">'+rinkSVG(cur,{tap:true,pending:ui.pending,side:ui.side})+'</div>';
+  h+=barView(g)+'</div>';
+  return h;
 }
 
 function analyzeView(){
@@ -248,13 +269,13 @@ function analyzeView(){
   var shown=a.show==='all'?shots:shots.filter(function(s){return s.result===(a.show==='goals'?'goal':'save')});
   var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>Analyze</h1></header><main>';
   h+='<div class="chips"><button class="'+(a.side==='us'?'on':'')+'" data-action="an-side" data-side="us">Our goalies</button><button class="'+(a.side==='opp'?'on':'')+'" data-action="an-side" data-side="opp">Opposing goalies</button></div>';
-  h+='<div class="card"><label class="f" style="margin-top:0">Goalie</label><select data-change="an-goalie"><option value="all">All goalies</option>'+names.map(function(n){return '<option value="'+esc(n)+'"'+(n===a.goalie?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+(a.goalie!=='all'?'<button style="width:100%;margin-top:8px" data-action="rename-analyze">✎ Rename this goalie</button>':'');
+  h+='<div class="card"><label class="f" style="margin-top:0">Goalie</label><select data-change="an-goalie"><option value="all">All goalies</option>'+names.map(function(n){return '<option value="'+esc(n)+'"'+(n===a.goalie?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+(a.goalie!=='all'?'<button style="width:100%;margin-top:8px" data-action="rename-analyze">✎ Rename this goalie everywhere</button>':'');
   h+='<details data-det="games" '+(a.open?'open':'')+'><summary>Games included: '+sel.size+' of '+gs.length+'</summary><div class="row" style="margin-bottom:6px"><button class="grow" data-action="games-all">Select all</button><button class="grow" data-action="games-none">Clear</button></div><div class="pills" style="flex-direction:column;flex-wrap:nowrap">'+
     gs.map(function(g){var on=sel.has(g.id);return '<button style="text-align:left;border-radius:12px" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-action="toggle-game" data-id="'+g.id+'">'+(on?'✓ ':'○ ')+esc(g.date)+' · vs '+esc(g.opponent)+'</button>'}).join('')+'</div></details></div>';
   if(!gs.length)return h+'<div class="empty">Track a game first, then come back to analyze.</div></main>';
   h+='<div class="kpis"><div class="kpi"><b>'+st.n+'</b><span>Shots</span></div><div class="kpi"><b>'+st.s+'</b><span>Saves</span></div><div class="kpi"><b>'+st.g+'</b><span>Goals</span></div><div class="kpi"><b>'+svp(st.s,st.n)+'</b><span>SV%</span></div></div>';
   h+='<div class="chips">'+[['all','All shots'],['goals','Goals only'],['saves','Saves only']].map(function(x){return '<button class="'+(a.show===x[0]?'on':'')+'" data-action="an-show" data-show="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
-  h+='<div class="rinkwrap">'+rinkSVG(shown,{zones:true})+'</div>'+LEGEND;
+  h+='<div class="rinkwrap">'+rinkSVG(shown,{zones:true,side:a.side})+'</div>'+LEGEND;
   if(!shots.length){return h+'<div class="empty">No shots match these filters.</div></main>';}
   h+='<div class="card" style="margin-top:12px"><h2>By shot location</h2><table><tr><th>Zone</th><th>Shots</th><th>Goals</th><th>Saves</th><th>SV%</th></tr>';
   ZONES.forEach(function(z){var zs=stats(shots.filter(function(s){return zoneOf(s.x,s.y)===z}));if(zs.n)h+='<tr><td>'+z+'</td><td>'+zs.n+'</td><td>'+zs.g+'</td><td>'+zs.s+'</td><td>'+svp(zs.s,zs.n)+'</td></tr>'});
@@ -272,11 +293,24 @@ function analyzeView(){
   return h+'</table></div></main>';
 }
 
+function goalieCard(side){
+  var us=side==='us',list=us?db.settings.goalies:db.settings.oppGoalies;
+  var h='<div class="card"><h2>'+(us?'Our goalies':'Opposing goalies')+'</h2><div class="mute" style="margin-bottom:6px">'+
+    (us?'Only goalies listed here can be picked during a game.':'Only goalies listed here can be picked for the other team. Tip: include the team, e.g. “Vaughan #31”. “Opp Goalie” is always available if you don’t know who is in net.')+
+    ' Removing one keeps their past shots.</div>';
+  if(!list.length)h+='<div class="mute" style="padding:6px 0">None yet</div>';
+  list.forEach(function(n){
+    h+='<div class="log"><span class="grow">'+esc(n)+'</span><button class="x" data-action="rename-goalie" data-side="'+side+'" data-name="'+esc(n)+'" aria-label="Rename '+esc(n)+'">✎</button><button class="x" data-action="rm-goalie" data-side="'+side+'" data-name="'+esc(n)+'" aria-label="Remove '+esc(n)+'">✕</button></div>';
+  });
+  h+='<form data-form="'+(us?'addgoalie':'addopp')+'" class="row" style="margin-top:10px"><input name="name" placeholder="'+(us?'Add our goalie (name or #)':'Add opposing goalie')+'" aria-label="Goalie name" autocomplete="off"><button type="submit">Add</button></form></div>';
+  return h;
+}
+
 function settingsView(){
   var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>Settings</h1></header><main>'+banner();
   h+='<div class="card"><h2>Team sync</h2>';
   if(sync){
-    h+='<div style="margin-bottom:8px"><b data-stat></b></div><div class="mute" style="margin-bottom:10px">Every coach who joins this team sees the same games and goalie stats. Changes sync automatically while the app is open.</div>'+
+    h+='<div style="margin-bottom:8px"><b data-stat></b></div><div class="mute" style="margin-bottom:10px">Every coach who joins this team sees the same games, goalies and stats. Changes sync automatically while the app is open.</div>'+
       '<div class="btnrow"><button data-action="sync-now">Sync now</button><button data-action="sync-share">Invite a coach</button></div>'+
       '<label class="f" style="margin-top:0">Invite code (paste it into the other phone)</label><textarea class="ro" readonly id="invite" onclick="this.select()">'+esc(inviteCode())+'</textarea>'+
       '<div class="btnrow" style="margin-top:8px;margin-bottom:0"><button data-action="sync-copy">Copy invite code</button><button class="danger" data-action="sync-off">Stop syncing</button></div>';
@@ -287,9 +321,7 @@ function settingsView(){
   }
   h+='</div>';
   h+='<div class="card"><h2>Our team</h2><form data-form="team" class="row"><input name="team" value="'+esc(db.settings.team)+'" aria-label="Team name"><button type="submit">Save</button></form></div>';
-  h+='<div class="card"><h2>Our goalies</h2><div class="mute" style="margin-bottom:6px">Used for quick picking during games. Removing one keeps their past shots.</div><div class="pills">'+
-    (db.settings.goalies.map(function(n){return '<button data-action="rm-goalie" data-name="'+esc(n)+'">'+esc(n)+' ✕</button>'}).join('')||'<span class="mute">None yet</span>')+'</div>'+
-    '<form data-form="addgoalie" class="row" style="margin-top:10px"><input name="name" placeholder="Add goalie (name or #)" aria-label="Goalie name"><button type="submit">Add</button></form></div>';
+  h+=goalieCard('us')+goalieCard('opp');
   h+='<div class="card"><h2>Backup &amp; export</h2><div class="mute" style="margin-bottom:8px">A backup is a good safety net even with team sync on.</div>'+
     '<div class="btnrow"><button data-action="share-json">Share / email backup</button><button data-action="copy-json">Copy backup</button><button data-action="export-json">Download backup</button><button data-action="export-csv">Download shots CSV</button></div>'+
     '<form data-form="import"><label class="f">Restore from backup (paste text)</label><textarea name="text" placeholder="Paste backup here"></textarea><div class="btnrow" style="margin-top:8px;margin-bottom:0"><button type="submit">Restore pasted</button><button type="button" data-action="pick-file">Restore from file…</button></div></form><input type="file" id="file" accept=".json,application/json,text/plain" style="display:none"></div>';
@@ -304,14 +336,20 @@ function renderModal(){
   var h='';
   var opps=uniq(G().map(function(g){return g.opponent}));
   if(m.type==='newgame'){
-    var last=sortedGames()[0];
-    var dflt=last?last.ourGoalie:(db.settings.goalies[0]||'');
-    var ours=uniq(db.settings.goalies.concat(G().map(function(g){return g.ourGoalie})));
-    h='<h3>New game</h3><form data-form="newgame"><label class="f">Opponent</label><input name="opponent" list="opps" placeholder="Opponent team" required autocomplete="off"><datalist id="opps">'+opps.map(function(o){return '<option value="'+esc(o)+'">'}).join('')+'</datalist>'+
-      '<label class="f">Date</label><input type="date" name="date" value="'+todayStr()+'" required>'+
-      '<label class="f">Our starting goalie</label><input name="our" list="ours" value="'+esc(dflt)+'" placeholder="Name or #" autocomplete="off"><datalist id="ours">'+ours.map(function(o){return '<option value="'+esc(o)+'">'}).join('')+'</datalist>'+
-      '<label class="f">Opposing goalie (optional)</label><input name="opp" placeholder="Name or # — can change later" autocomplete="off">'+
-      '<div class="row" style="margin-top:14px"><button type="button" class="grow" data-action="close-modal">Cancel</button><button type="submit" class="grow" style="background:var(--brand);color:#fff">Start game</button></div></form>';
+    var ours=ourList();
+    if(!ours.length){
+      h='<h3>New game</h3><div class="warn">Add your goalies in Settings first. Only goalies listed there can be picked.</div>'+
+        '<button class="primary" data-action="goto-settings">Go to Settings</button><button style="width:100%;margin-top:8px" data-action="close-modal">Cancel</button>';
+    }else{
+      var last=sortedGames()[0];
+      var dflt=last&&ours.indexOf(last.ourGoalie)>=0?last.ourGoalie:ours[0];
+      h='<h3>New game</h3><form data-form="newgame"><label class="f">Opponent</label><input name="opponent" list="opps" placeholder="Opponent team" required autocomplete="off"><datalist id="opps">'+opps.map(function(o){return '<option value="'+esc(o)+'">'}).join('')+'</datalist>'+
+        '<label class="f">Date</label><input type="date" name="date" value="'+todayStr()+'" required>'+
+        '<label class="f">Our starting goalie</label><select name="our">'+ours.map(function(o){return '<option value="'+esc(o)+'"'+(o===dflt?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>'+
+        '<label class="f">Opposing goalie</label><select name="opp">'+oppList().map(function(o){return '<option value="'+esc(o)+'">'+(o===OPP_DEFAULT?'Not set yet (Opp Goalie)':esc(o))+'</option>'}).join('')+'</select>'+
+        '<div class="mute" style="margin-top:6px">Goalies come from Settings. You can change them during the game.</div>'+
+        '<div class="row" style="margin-top:14px"><button type="button" class="grow" data-action="close-modal">Cancel</button><button type="submit" class="grow" style="background:var(--brand);color:#fff">Start game</button></div></form>';
+    }
   }else if(m.type==='editgame'){
     var g=getGame(ui.gameId);
     h='<h3>Game options</h3><form data-form="editgame"><label class="f">Opponent</label><input name="opponent" value="'+esc(g.opponent)+'" required><label class="f">Date</label><input type="date" name="date" value="'+esc(g.date)+'" required>'+
@@ -319,10 +357,23 @@ function renderModal(){
       '<button class="danger" style="width:100%;margin-top:14px" data-action="del-game">Delete this game</button>';
   }else if(m.type==='goalie'){
     var g2=getGame(ui.gameId),us=m.side==='us';
-    var opts=us?uniq(db.settings.goalies.concat(G().map(function(x){return x.ourGoalie}))):uniq(G().filter(function(x){return x.opponent===g2.opponent}).map(function(x){return x.oppGoalie}).concat([g2.oppGoalie]));
-    h='<h3>'+(us?'Our goalie in net':'Opposing goalie in net')+'</h3><div class="mute">New shots will be credited to this goalie. Earlier shots stay with whoever was in net.</div><form data-form="goalie"><div class="pills">'+
-      opts.map(function(o){return '<button type="button" data-action="pick-goalie" data-name="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div><label class="f">Name or jersey #</label><input name="name" value="'+esc(us?g2.ourGoalie:g2.oppGoalie)+'" required autocomplete="off">'+
-      '<div class="row" style="margin-top:14px"><button type="button" class="grow" data-action="close-modal">Cancel</button><button type="submit" class="grow" style="background:var(--brand);color:#fff">Switch goalie</button></div><button type="button" style="width:100%;margin-top:8px" data-action="fix-name">Fix name on ALL shots this game</button><div class="mute" style="margin-top:6px">Use <b>Switch goalie</b> when a different goalie goes in net. Use <b>Fix name</b> to correct a name or number that was wrong or missing — it updates every shot already logged for this goalie in this game.</div></form>';
+    var list=us?ourList():oppList(),curG=us?g2.ourGoalie:g2.oppGoalie;
+    if(m.sel==null)m.sel=curG;
+    var diff=m.sel!==curG;
+    h='<h3>'+(us?'Our goalie in net':'Opposing goalie in net')+'</h3><div class="mute">In net now: <b>'+esc(curG)+'</b></div>';
+    if(!list.length)h+='<div class="warn">No goalies set up yet. Add them in Settings.</div>';
+    else h+='<div class="pills">'+list.map(function(o){return '<button type="button" class="'+(o===m.sel?'on':'')+'" data-action="pick-goalie" data-name="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div>';
+    h+='<button class="primary" '+(diff?'':'disabled')+' data-action="switch-goalie">Switch goalie (new shots)</button>'+
+      '<button style="width:100%;margin-top:8px" '+(diff?'':'disabled')+' data-action="fix-name">Correct: change shots already logged for '+esc(curG)+'</button>'+
+      '<div class="mute" style="margin:6px 0 8px"><b>Switch</b> when a different goalie goes in net. <b>Correct</b> if the wrong goalie was selected — it moves this game’s existing shots too.</div>'+
+      '<div class="row"><button class="grow" data-action="goto-settings">Manage goalies…</button><button class="grow" data-action="close-modal">Cancel</button></div>';
+  }else if(m.type==='log'){
+    var arr=S().filter(function(s){return s.gameId===ui.gameId}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+    h='<h3>Shot log</h3>'+(arr.length?'':'<div class="mute" style="margin:8px 0">No shots yet.</div>');
+    arr.slice(0,80).forEach(function(s){
+      h+='<div class="log"><span class="tag '+s.result+'">'+(s.result==='goal'?'GOAL':'SAVE')+'</span><span class="grow">'+esc(s.goalie)+' <span class="mute">'+(s.side==='us'?'(ours)':'(opp)')+' · P'+esc(s.period)+' · '+zoneOf(s.x,s.y)+' · '+dist(s)+' ft</span></span><button class="x" data-action="del-shot" data-id="'+s.id+'" aria-label="Delete shot">✕</button></div>';
+    });
+    h+='<button style="width:100%;margin-top:12px" data-action="close-modal">Close</button>';
   }
   el.className='on';
   el.innerHTML='<div class="scrim" data-action="close-modal"></div><div class="sheet" role="dialog" aria-modal="true">'+h+'</div>';
@@ -332,17 +383,17 @@ function renderModal(){
 function render(keep){
   var y=window.scrollY;
   var v=ui.view;
-  $('#app').innerHTML=v==='game'?gameView():v==='analyze'?analyzeView():v==='settings'?settingsView():homeView();
-  if(ui.view==='game'){$('#bar').innerHTML=barView();document.body.classList.add('hasbar')}
-  else{$('#bar').innerHTML='';document.body.classList.remove('hasbar')}
+  var html=v==='game'?gameView():v==='analyze'?analyzeView():v==='settings'?settingsView():homeView();
+  document.body.classList.toggle('gameview',ui.view==='game');
+  $('#app').innerHTML=html;
   renderModal();
   updateStatUI();
-  window.scrollTo(0,keep?y:0);
+  window.scrollTo(0,keep&&ui.view!=='game'?y:0);
 }
 var tt;function toast(m){var t=$('#toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(function(){t.className=''},1600)}
 
 /* ---------- export helpers ---------- */
-function backupText(){return JSON.stringify({app:'youth-hockey-shot-tracker',version:2,exported:new Date().toISOString(),settings:db.settings,games:G(),shots:S()})}
+function backupText(){return JSON.stringify({app:'youth-hockey-shot-tracker',version:3,exported:new Date().toISOString(),settings:db.settings,games:G(),shots:S()})}
 function csvText(){
   var rows=[['date','opponent','period','goalie_side','goalie','result','x_ft','y_ft','zone','distance_ft','time']];
   S().forEach(function(s){var g=getGame(s.gameId)||{};rows.push([g.date,g.opponent,s.period,s.side==='us'?'ours':'opposing',s.goalie,s.result,s.x,s.y,zoneOf(s.x,s.y),dist(s),new Date(s.ts).toISOString()])});
@@ -361,6 +412,7 @@ function doImport(text){
       n[k].forEach(function(r){r.del=false;touch(r);if(idx[r.id]!=null)db[k][idx[r.id]]=r;else db[k].push(r)});
     });
     db.settings=Object.assign({},n.settings);touch(db.settings);
+    migrate();
     save();ui.view='home';render();toast('Backup restored');
   }catch(e){alert('That does not look like a valid backup.')}
 }
@@ -394,7 +446,7 @@ function cleanRec(kind,r,id){
   var o={id:id,u:r.u,del:r.del===true};
   if(kind==='games'){
     o.opponent=String(r.opponent==null?'':r.opponent).slice(0,80);o.date=String(r.date||'').slice(0,10);
-    o.ourGoalie=String(r.ourGoalie||'Our Goalie').slice(0,60);o.oppGoalie=String(r.oppGoalie||'Opp Goalie').slice(0,60);
+    o.ourGoalie=String(r.ourGoalie||OUR_DEFAULT).slice(0,60);o.oppGoalie=String(r.oppGoalie||OPP_DEFAULT).slice(0,60);
     o.period=['1','2','3','OT'].indexOf(String(r.period))>=0?String(r.period):'1';o.created=typeof r.created==='number'?r.created:r.u;
   }else{
     var x=Number(r.x),y=Number(r.y);if(!isFinite(x)||!isFinite(y))return null;
@@ -415,6 +467,7 @@ function mergeIn(kind,remote){
   });
   return changed;
 }
+function toArr(v){if(v&&!Array.isArray(v)&&typeof v==='object')v=Object.keys(v).map(function(k){return v[k]});return Array.isArray(v)?v.map(String):[]}
 async function pull(){
   var changed=false,maxS=sync.lastS,q='?orderBy=%22s%22&startAt='+Math.max(0,sync.lastS-2000);
   var kinds=['games','shots'];
@@ -428,8 +481,7 @@ async function pull(){
   var st=await api(sync,'/settings.json');
   if(st&&typeof st==='object'&&typeof st.u==='number'){
     if(st.u>db.settings.u){
-      var gl=st.goalies;if(gl&&!Array.isArray(gl)&&typeof gl==='object')gl=Object.keys(gl).map(function(k){return gl[k]});
-      db.settings={team:String(st.team||'Our Team').slice(0,60),goalies:(Array.isArray(gl)?gl:[]).map(String),u:st.u};changed=true;
+      db.settings={team:String(st.team||'Our Team').slice(0,60),goalies:toArr(st.goalies),oppGoalies:toArr(st.oppGoalies),mig:1,u:st.u};changed=true;
     }
     sync.pushed.settings=st.u;
   }
@@ -454,7 +506,7 @@ async function push(){
   }
   if(db.settings.u>(cfg.pushed.settings||0)){
     var su=db.settings.u;
-    await api(cfg,'/settings.json',{method:'PUT',body:JSON.stringify({team:db.settings.team,goalies:db.settings.goalies,u:su,s:{'.sv':'timestamp'}})});
+    await api(cfg,'/settings.json',{method:'PUT',body:JSON.stringify({team:db.settings.team,goalies:db.settings.goalies,oppGoalies:db.settings.oppGoalies,u:su,s:{'.sv':'timestamp'}})});
     cfg.pushed.settings=su;persistSync();
   }
 }
@@ -488,7 +540,6 @@ function statText(){
 function updateStatUI(){
   var t=statText();
   Array.prototype.forEach.call(document.querySelectorAll('[data-stat]'),function(el){el.textContent=sync?t:'☁ Team sync is off – tap to set up'});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-stat-on]'),function(el){el.textContent=t});
 }
 function inviteCode(){return sync?btoa(JSON.stringify({v:1,u:sync.url,c:sync.code})):''}
 function cleanUrl(u){return String(u||'').trim().replace(/\.json.*$/i,'').replace(/\/+$/,'')}
@@ -520,19 +571,35 @@ async function connect(url,code,joining){
 
 /* ---------- actions ---------- */
 function relPoint(svg,e){
-  var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
-  var x=vb.x+(e.clientX-r.left)/r.width*vb.width,y=vb.y+(e.clientY-r.top)/r.height*vb.height;
-  return {x:Math.round(Math.min(84,Math.max(1,x))*10)/10,y:Math.round(Math.min(99,Math.max(19,y))*10)/10};
+  var m=svg.getScreenCTM();if(!m)return null;
+  var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  var p=pt.matrixTransform(m.inverse());
+  if(p.x<0||p.x>85||p.y<18||p.y>100)return null;
+  return {x:Math.round(Math.min(84,Math.max(1,p.x))*10)/10,y:Math.round(Math.min(99,Math.max(19,p.y))*10)/10};
 }
-function addGoalie(n){if(n&&n!=='Our Goalie'&&db.settings.goalies.indexOf(n)<0){db.settings.goalies.push(n);touch(db.settings)}}
+function renameGoalie(side,old,nn){
+  nn=String(nn||'').trim();if(!nn||nn===old)return false;
+  var list=side==='us'?db.settings.goalies:db.settings.oppGoalies;
+  if(list.indexOf(nn)>=0||nn===(side==='us'?OUR_DEFAULT:OPP_DEFAULT)){alert('That name is already used in the list.');return false}
+  var i=list.indexOf(old);if(i>=0)list[i]=nn;
+  var key=side==='us'?'ourGoalie':'oppGoalie';
+  db.shots.forEach(function(s){if(!s.del&&s.side===side&&s.goalie===old){s.goalie=nn;touch(s)}});
+  db.games.forEach(function(g){if(!g.del&&g[key]===old){g[key]=nn;touch(g)}});
+  touch(db.settings);save();return true;
+}
 var act={
   nav:function(el){ui.view=el.dataset.view;ui.pending=null;render()},
+  'goto-settings':function(){ui.modal=null;ui.view='settings';ui.pending=null;render()},
   'new-game':function(){ui.modal={type:'newgame'};renderModal()},
   'close-modal':function(){ui.modal=null;renderModal()},
   'open-game':function(el){ui.gameId=el.dataset.id;ui.view='game';ui.side='us';ui.pending=null;render()},
-  side:function(el){ui.side=el.dataset.side;ui.pending=null;render(true)},
+  side:function(el){
+    var s=el.dataset.side;
+    if(ui.side===s){ui.pending=null;ui.modal={type:'goalie',side:s};render();return}
+    ui.side=s;ui.pending=null;render(true);
+  },
   period:function(el){var g=getGame(ui.gameId);g.period=el.dataset.p;touch(g);save();render(true)},
-  rink:function(el,e){ui.pending=relPoint(el,e);render(true)},
+  rink:function(el,e){var p=relPoint(el,e);if(!p)return;ui.pending=p;render(true)},
   'cancel-pending':function(){ui.pending=null;render(true)},
   record:function(el){
     var g=getGame(ui.gameId);if(!g||!ui.pending)return;
@@ -544,31 +611,43 @@ var act={
     S().forEach(function(s){if(s.gameId===g.id&&(!last||s.ts>=last.ts))last=s});
     if(last){last.del=true;touch(last);save();render(true);toast('Last shot removed')}
   },
+  'open-log':function(){ui.pending=null;ui.modal={type:'log'};render(true)},
   'del-shot':function(el){
     if(!confirm('Delete this shot?'))return;
     db.shots.forEach(function(s){if(s.id===el.dataset.id&&!s.del){s.del=true;touch(s)}});save();render(true)
   },
-  'goalie-edit':function(){ui.modal={type:'goalie',side:ui.side};renderModal()},
-  'pick-goalie':function(el){var i=document.querySelector('#modal input[name=name]');if(i)i.value=el.dataset.name},
+  'pick-goalie':function(el){if(ui.modal&&ui.modal.type==='goalie'){ui.modal.sel=el.dataset.name;renderModal()}},
+  'switch-goalie':function(){
+    var m=ui.modal,g=getGame(ui.gameId);if(!m||!g||m.sel==null)return;
+    var us=m.side==='us',cur=us?g.ourGoalie:g.oppGoalie;if(m.sel===cur)return;
+    if(us)g.ourGoalie=m.sel;else g.oppGoalie=m.sel;
+    touch(g);save();ui.modal=null;render(true);toast('Goalie changed to '+m.sel);
+  },
   'fix-name':function(){
-    var inp=document.querySelector('#modal input[name=name]');var n=inp?inp.value.trim():'';if(!n){alert('Type the correct name first.');return}
-    var g=getGame(ui.gameId),side=ui.modal.side,us=side==='us',old=us?g.ourGoalie:g.oppGoalie;
-    db.shots.forEach(function(s){if(!s.del&&s.gameId===g.id&&s.side===side&&s.goalie===old){s.goalie=n;touch(s)}});
-    if(us){g.ourGoalie=n;addGoalie(n)}else g.oppGoalie=n;
-    touch(g);save();ui.modal=null;render(true);toast('Renamed to '+n);
+    var m=ui.modal,g=getGame(ui.gameId);if(!m||!g||m.sel==null)return;
+    var side=m.side,us=side==='us',old=us?g.ourGoalie:g.oppGoalie,n=m.sel;if(n===old)return;
+    var hit=S().filter(function(s){return s.gameId===g.id&&s.side===side&&s.goalie===old});
+    if(!confirm('Change the '+hit.length+' shot(s) logged so far for "'+old+'" to "'+n+'"?'))return;
+    hit.forEach(function(s){s.goalie=n;touch(s)});
+    if(us)g.ourGoalie=n;else g.oppGoalie=n;
+    touch(g);save();ui.modal=null;render(true);toast('Corrected to '+n);
+  },
+  'rename-goalie':function(el){
+    var old=el.dataset.name,side=el.dataset.side;
+    var nn=prompt('Rename "'+old+'" to (updates all past games too):',old);if(nn==null)return;
+    if(renameGoalie(side,old,nn)){render(true);toast('Renamed to '+nn.trim())}
+  },
+  'rm-goalie':function(el){
+    var side=el.dataset.side,n=el.dataset.name,key=side==='us'?'goalies':'oppGoalies';
+    db.settings[key]=db.settings[key].filter(function(x){return x!==n});touch(db.settings);save();render(true);
   },
   'rename-analyze':function(){
     var a=ui.an;if(a.goalie==='all')return;
     var sh=S().filter(function(s){return s.side===a.side&&goalieLabel(s)===a.goalie});if(!sh.length)return;
-    var old=sh[0].goalie;var nn=prompt('Rename "'+old+'" to:',old);if(!nn||!(nn=nn.trim())||nn===old)return;
-    var gids=uniq(sh.map(function(s){return s.gameId}));
-    if(!confirm('Rename "'+old+'" to "'+nn+'" in '+gids.length+' game(s)?'))return;
-    sh.forEach(function(s){s.goalie=nn;touch(s)});
-    G().forEach(function(g){if(gids.indexOf(g.id)<0)return;if(a.side==='us'&&g.ourGoalie===old){g.ourGoalie=nn;touch(g)}if(a.side==='opp'&&g.oppGoalie===old){g.oppGoalie=nn;touch(g)}});
-    if(a.side==='us'){var i=db.settings.goalies.indexOf(old);if(i>=0)db.settings.goalies[i]=nn;db.settings.goalies=uniq(db.settings.goalies);touch(db.settings)}
-    save();a.goalie='all';render(true);toast('Renamed to '+nn);
+    var old=sh[0].goalie;var nn=prompt('Rename "'+old+'" to (updates all games):',old);if(nn==null)return;
+    if(renameGoalie(a.side,old,nn)){a.goalie='all';render(true);toast('Renamed to '+nn.trim())}
   },
-  'edit-game':function(){ui.modal={type:'editgame'};renderModal()},
+  'edit-game':function(){ui.pending=null;ui.modal={type:'editgame'};renderModal()},
   'del-game':function(){
     var g=getGame(ui.gameId);if(!confirm('Delete the game vs '+g.opponent+' and all its shots'+(sync?' (for every coach on the team)':'')+'?'))return;
     db.shots.forEach(function(s){if(s.gameId===g.id&&!s.del){s.del=true;touch(s)}});
@@ -584,7 +663,6 @@ var act={
   },
   'games-all':function(){ui.an.games=null;ui.an.open=true;render(true)},
   'games-none':function(){ui.an.games=[];ui.an.open=true;render(true)},
-  'rm-goalie':function(el){db.settings.goalies=db.settings.goalies.filter(function(n){return n!==el.dataset.name});touch(db.settings);save();render(true)},
   'sync-now':function(){doSync();toast('Syncing…')},
   'sync-share':function(){
     var t='Join our hockey Shot Tracker team. On your phone open the app from your Home Screen, tap ⚙︎ Settings → Team sync, paste this invite code under "Joining a team", and tap Join team:\n\n'+inviteCode();
@@ -623,25 +701,31 @@ var act={
     if(!confirm('Really erase everything? This cannot be undone.'))return;
     db.games.forEach(function(g){if(!g.del){g.del=true;touch(g)}});
     db.shots.forEach(function(x){if(!x.del){x.del=true;touch(x)}});
-    db.settings={team:'Our Team',goalies:[],u:0};touch(db.settings);
+    db.settings={team:'Our Team',goalies:[],oppGoalies:[],mig:1,u:0};touch(db.settings);
     save();ui.view='home';render();
   }
 };
+function addTo(key,f){
+  var n=(new FormData(f).get('name')||'').trim();if(!n)return;
+  var def=key==='goalies'?OUR_DEFAULT:OPP_DEFAULT;
+  if(n===def||db.settings[key].indexOf(n)>=0){alert('That goalie is already in the list.');return}
+  db.settings[key].push(n);touch(db.settings);save();render(true);
+}
 var forms={
   newgame:function(f){
-    var d=new FormData(f);var g={id:uid(),opponent:(d.get('opponent')||'').trim()||'Opponent',date:d.get('date')||todayStr(),
-      ourGoalie:(d.get('our')||'').trim()||'Our Goalie',oppGoalie:(d.get('opp')||'').trim()||'Opp Goalie',period:'1',created:Date.now(),u:tick()};
-    db.games.push(g);addGoalie(g.ourGoalie);
+    var d=new FormData(f);
+    var our=d.get('our'),opp=d.get('opp')||OPP_DEFAULT;
+    if(!our||ourList().indexOf(our)<0){alert('Pick one of your goalies. Add goalies in Settings.');return}
+    if(opp!==OPP_DEFAULT&&oppList().indexOf(opp)<0)opp=OPP_DEFAULT;
+    var g={id:uid(),opponent:(d.get('opponent')||'').trim()||'Opponent',date:d.get('date')||todayStr(),
+      ourGoalie:our,oppGoalie:opp,period:'1',created:Date.now(),u:tick()};
+    db.games.push(g);
     save();ui.modal=null;ui.gameId=g.id;ui.view='game';ui.side='us';ui.pending=null;render();
   },
   editgame:function(f){var d=new FormData(f);var g=getGame(ui.gameId);g.opponent=(d.get('opponent')||'').trim()||g.opponent;g.date=d.get('date')||g.date;touch(g);save();ui.modal=null;render(true)},
-  goalie:function(f){
-    var n=(new FormData(f).get('name')||'').trim();if(!n)return;var g=getGame(ui.gameId);
-    if(ui.modal.side==='us'){g.ourGoalie=n;addGoalie(n)}else g.oppGoalie=n;
-    touch(g);save();ui.modal=null;render(true);toast('Goalie changed to '+n);
-  },
   team:function(f){db.settings.team=(new FormData(f).get('team')||'').trim()||'Our Team';touch(db.settings);save();toast('Saved')},
-  addgoalie:function(f){var n=(new FormData(f).get('name')||'').trim();addGoalie(n);save();render(true)},
+  addgoalie:function(f){addTo('goalies',f)},
+  addopp:function(f){addTo('oppGoalies',f)},
   'import':function(f){var t=(new FormData(f).get('text')||'').trim();if(!t){alert('Paste the backup text first.');return}doImport(t)},
   syncnew:function(f){
     var url=cleanUrl(new FormData(f).get('url'));
