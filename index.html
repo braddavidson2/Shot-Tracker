@@ -74,6 +74,7 @@ th{font-size:11.5px;color:var(--mute);text-transform:uppercase}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
 input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
 textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);font-size:14px}
+textarea.ro{min-height:64px;font-size:12px;word-break:break-all}
 #modal{position:fixed;inset:0;z-index:20;display:none}
 #modal.on{display:block}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
@@ -91,6 +92,7 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:#111c;color:#fff;padding:8px 14px;border-radius:999px;z-index:30;opacity:0;transition:.2s;pointer-events:none;font-size:14px;backdrop-filter:blur(6px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .warn{background:#fef3c7;color:#78350f;border-radius:12px;padding:10px;font-size:13px;margin-bottom:12px}
+.syncchip{display:block;width:100%;background:none;min-height:30px;font-size:13px;color:var(--mute);text-align:left;padding:0 2px;margin-bottom:6px;font-weight:500}
 .empty{text-align:center;color:var(--mute);padding:28px 8px}
 </style>
 </head>
@@ -111,14 +113,24 @@ var todayStr=function(){var d=new Date();return d.getFullYear()+'-'+String(d.get
 var svp=function(saves,shots){return shots?(saves/shots).toFixed(3).replace(/^0/,''):'–'};
 
 /* ---------- data ---------- */
+var lastTick=0;
+function tick(){lastTick=Math.max(Date.now(),lastTick+1);return lastTick}
+function touch(r){r.u=tick();return r}
 function normalize(d){d=d&&typeof d==='object'?d:{};
+  var hadSettings=!!d.settings&&typeof d.settings==='object';
   d.settings=Object.assign({team:'Our Team',goalies:[]},d.settings||{});
   if(!Array.isArray(d.settings.goalies))d.settings.goalies=[];
+  if(typeof d.settings.u!=='number')d.settings.u=hadSettings?1:0;
   d.games=Array.isArray(d.games)?d.games:[];d.shots=Array.isArray(d.shots)?d.shots:[];
+  d.games.forEach(function(g){if(typeof g.u!=='number')g.u=g.created||1;});
+  d.shots.forEach(function(x){if(typeof x.u!=='number')x.u=x.ts||1;});
   return {settings:d.settings,games:d.games,shots:d.shots};}
 function load(){try{var r=localStorage.getItem(KEY);if(r)return normalize(JSON.parse(r));}catch(e){store.ok=false}return normalize({});}
 var db=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){store.ok=false;toast('⚠ Could not save data')}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){store.ok=false;toast('⚠ Could not save data')}}
+function save(){persist();scheduleSync()}
+function G(){return db.games.filter(function(g){return !g.del})}
+function S(){return db.shots.filter(function(x){return !x.del})}
 
 var ui={view:'home',gameId:null,side:'us',pending:null,modal:null,
   an:{side:'us',goalie:'all',games:null,show:'all',open:false}};
@@ -137,8 +149,8 @@ function zoneOf(x,y){
 var ZONES=['Slot (close)','High slot','Left side','Right side','Point','Behind goal line'];
 function dist(s){return Math.round(Math.hypot(s.x-NET_X,GOAL_Y-s.y))}
 function stats(a){var g=a.filter(function(s){return s.result==='goal'}).length;return {n:a.length,g:g,s:a.length-g}}
-function getGame(id){return db.games.find(function(g){return g.id===id})}
-function sortedGames(){return db.games.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)})}
+function getGame(id){return G().find(function(g){return g.id===id})}
+function sortedGames(){return G().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)})}
 function goalieLabel(s){if(s.side==='us')return s.goalie;var g=getGame(s.gameId);return s.goalie+' ('+(g?g.opponent:'?')+')'}
 function uniq(a){return a.filter(function(v,i){return v&&a.indexOf(v)===i})}
 
@@ -173,11 +185,12 @@ function banner(){return store.ok?'':'<div class="warn">⚠ This browser is bloc
 function homeView(){
   var gs=sortedGames();
   var h='<header class="top"><h1>🏒 Shot Tracker</h1><button data-action="nav" data-view="settings" aria-label="Settings">⚙︎</button></header><main>'+banner();
+  h+='<button class="syncchip" data-action="nav" data-view="settings" aria-label="Team sync settings"><span data-stat></span></button>';
   h+='<button class="primary" data-action="new-game">＋ New game</button><div style="height:10px"></div>';
-  h+='<div class="btnrow"><button data-action="nav" data-view="analyze">📊 Analyze games</button><button data-action="nav" data-view="settings">⚙︎ Goalies &amp; backup</button></div>';
+  h+='<div class="btnrow"><button data-action="nav" data-view="analyze">📊 Analyze games</button><button data-action="nav" data-view="settings">⚙︎ Settings &amp; sync</button></div>';
   if(!gs.length)h+='<div class="empty">No games yet.<br>Tap <b>New game</b> to start tracking shots from the bench.</div>';
   gs.forEach(function(g){
-    var sh=db.shots.filter(function(s){return s.gameId===g.id});
+    var sh=S().filter(function(s){return s.gameId===g.id});
     var us=stats(sh.filter(function(s){return s.side==='us'})),op=stats(sh.filter(function(s){return s.side==='opp'}));
     h+='<button class="game" data-action="open-game" data-id="'+g.id+'"><div class="t"><span>vs '+esc(g.opponent)+'</span><span class="score">'+op.g+' – '+us.g+'</span></div>'+
       '<div class="s">'+esc(g.date)+'</div>'+
@@ -189,12 +202,13 @@ function homeView(){
 
 function gameView(){
   var g=getGame(ui.gameId);if(!g){ui.view='home';return homeView();}
-  var sh=db.shots.filter(function(s){return s.gameId===g.id});
+  var sh=S().filter(function(s){return s.gameId===g.id});
   var us=sh.filter(function(s){return s.side==='us'}),op=sh.filter(function(s){return s.side==='opp'});
   var su=stats(us),so=stats(op);
   var cur=ui.side==='us'?us:op;
   var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>vs '+esc(g.opponent)+'</h1><button data-action="edit-game" aria-label="Game options">⋯</button></header><main>';
   h+='<div class="scorebar"><div class="nm">'+esc(db.settings.team)+'<small>goals</small></div><div class="score">'+so.g+' – '+su.g+'</div><div class="nm">'+esc(g.opponent)+'<small>goals</small></div></div>';
+  h+='<div class="mute" style="text-align:center;margin:-4px 0 8px" data-stat-on></div>';
   h+='<div class="chips">'+['1','2','3','OT'].map(function(p){return '<button class="'+(g.period===p?'on':'')+'" data-action="period" data-p="'+p+'">'+(p==='OT'?'OT':'P'+p)+'</button>'}).join('')+'</div>';
   h+='<div class="sides">'+
     '<button class="side us '+(ui.side==='us'?'on':'')+'" data-action="side" data-side="us"><small>OUR GOALIE</small><b>'+esc(g.ourGoalie)+'</b><span>'+su.n+' SA · '+su.s+' SV · '+su.g+' GA · '+svp(su.s,su.n)+'</span></button>'+
@@ -219,14 +233,14 @@ function barView(){
       '<button class="btn-save" data-action="record" data-result="save">SAVE</button>'+
       '<button class="btn-goal" data-action="record" data-result="goal">GOAL</button></div></div>';
   }
-  var any=db.shots.some(function(s){return s.gameId===g.id});
+  var any=S().some(function(s){return s.gameId===g.id});
   return '<div class="bar"><div class="info">Tap the rink where the shot was taken from</div><div class="row"><button class="btn-undo" data-action="undo" '+(any?'':'disabled')+'>↩ Undo last shot</button></div></div>';
 }
 
 function analyzeView(){
   var a=ui.an,gs=sortedGames();
   var sel=new Set(a.games?a.games:gs.map(function(g){return g.id}));
-  var pool=db.shots.filter(function(s){return s.side===a.side&&sel.has(s.gameId)});
+  var pool=S().filter(function(s){return s.side===a.side&&sel.has(s.gameId)});
   var names=uniq(pool.map(goalieLabel)).sort();
   if(a.goalie!=='all'&&names.indexOf(a.goalie)<0)a.goalie='all';
   var shots=a.goalie==='all'?pool:pool.filter(function(s){return goalieLabel(s)===a.goalie});
@@ -259,12 +273,24 @@ function analyzeView(){
 }
 
 function settingsView(){
-  var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>Goalies &amp; backup</h1></header><main>'+banner();
+  var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>Settings</h1></header><main>'+banner();
+  h+='<div class="card"><h2>Team sync</h2>';
+  if(sync){
+    h+='<div style="margin-bottom:8px"><b data-stat></b></div><div class="mute" style="margin-bottom:10px">Every coach who joins this team sees the same games and goalie stats. Changes sync automatically while the app is open.</div>'+
+      '<div class="btnrow"><button data-action="sync-now">Sync now</button><button data-action="sync-share">Invite a coach</button></div>'+
+      '<label class="f" style="margin-top:0">Invite code (paste it into the other phone)</label><textarea class="ro" readonly id="invite" onclick="this.select()">'+esc(inviteCode())+'</textarea>'+
+      '<div class="btnrow" style="margin-top:8px;margin-bottom:0"><button data-action="sync-copy">Copy invite code</button><button class="danger" data-action="sync-off">Stop syncing</button></div>';
+  }else{
+    h+='<div class="mute" style="margin-bottom:8px">Share games between coaches’ phones. Needs a free Firebase database (one-time setup).</div>'+
+      '<form data-form="syncnew"><label class="f" style="margin-top:0">1. Starting a new team? Firebase database address</label><input name="url" placeholder="https://…-default-rtdb.firebaseio.com" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Firebase database address"><button type="submit" style="width:100%;margin-top:8px;background:var(--brand);color:#fff">Create team &amp; start syncing</button></form>'+
+      '<form data-form="syncjoin"><label class="f">2. Joining a team? Paste the invite code</label><textarea name="invite" class="ro" placeholder="Invite code from the coach who set up the team" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button type="submit" style="width:100%;margin-top:8px">Join team</button></form>';
+  }
+  h+='</div>';
   h+='<div class="card"><h2>Our team</h2><form data-form="team" class="row"><input name="team" value="'+esc(db.settings.team)+'" aria-label="Team name"><button type="submit">Save</button></form></div>';
   h+='<div class="card"><h2>Our goalies</h2><div class="mute" style="margin-bottom:6px">Used for quick picking during games. Removing one keeps their past shots.</div><div class="pills">'+
     (db.settings.goalies.map(function(n){return '<button data-action="rm-goalie" data-name="'+esc(n)+'">'+esc(n)+' ✕</button>'}).join('')||'<span class="mute">None yet</span>')+'</div>'+
     '<form data-form="addgoalie" class="row" style="margin-top:10px"><input name="name" placeholder="Add goalie (name or #)" aria-label="Goalie name"><button type="submit">Add</button></form></div>';
-  h+='<div class="card"><h2>Backup &amp; export</h2><div class="mute" style="margin-bottom:8px">Data lives only on this phone, inside this browser/app. Back up regularly — and note the Safari tab and the Home Screen icon do not share data.</div>'+
+  h+='<div class="card"><h2>Backup &amp; export</h2><div class="mute" style="margin-bottom:8px">A backup is a good safety net even with team sync on.</div>'+
     '<div class="btnrow"><button data-action="share-json">Share / email backup</button><button data-action="copy-json">Copy backup</button><button data-action="export-json">Download backup</button><button data-action="export-csv">Download shots CSV</button></div>'+
     '<form data-form="import"><label class="f">Restore from backup (paste text)</label><textarea name="text" placeholder="Paste backup here"></textarea><div class="btnrow" style="margin-top:8px;margin-bottom:0"><button type="submit">Restore pasted</button><button type="button" data-action="pick-file">Restore from file…</button></div></form><input type="file" id="file" accept=".json,application/json,text/plain" style="display:none"></div>';
   h+='<div class="card"><button class="danger" style="width:100%" data-action="erase-all">Erase all data</button></div>';
@@ -276,11 +302,11 @@ function renderModal(){
   var m=ui.modal,el=$('#modal');
   if(!m){el.innerHTML='';el.className='';return;}
   var h='';
-  var opps=uniq(db.games.map(function(g){return g.opponent}));
+  var opps=uniq(G().map(function(g){return g.opponent}));
   if(m.type==='newgame'){
     var last=sortedGames()[0];
     var dflt=last?last.ourGoalie:(db.settings.goalies[0]||'');
-    var ours=uniq(db.settings.goalies.concat(db.games.map(function(g){return g.ourGoalie})));
+    var ours=uniq(db.settings.goalies.concat(G().map(function(g){return g.ourGoalie})));
     h='<h3>New game</h3><form data-form="newgame"><label class="f">Opponent</label><input name="opponent" list="opps" placeholder="Opponent team" required autocomplete="off"><datalist id="opps">'+opps.map(function(o){return '<option value="'+esc(o)+'">'}).join('')+'</datalist>'+
       '<label class="f">Date</label><input type="date" name="date" value="'+todayStr()+'" required>'+
       '<label class="f">Our starting goalie</label><input name="our" list="ours" value="'+esc(dflt)+'" placeholder="Name or #" autocomplete="off"><datalist id="ours">'+ours.map(function(o){return '<option value="'+esc(o)+'">'}).join('')+'</datalist>'+
@@ -293,7 +319,7 @@ function renderModal(){
       '<button class="danger" style="width:100%;margin-top:14px" data-action="del-game">Delete this game</button>';
   }else if(m.type==='goalie'){
     var g2=getGame(ui.gameId),us=m.side==='us';
-    var opts=us?uniq(db.settings.goalies.concat(db.games.map(function(x){return x.ourGoalie}))):uniq(db.games.filter(function(x){return x.opponent===g2.opponent}).map(function(x){return x.oppGoalie}).concat([g2.oppGoalie]));
+    var opts=us?uniq(db.settings.goalies.concat(G().map(function(x){return x.ourGoalie}))):uniq(G().filter(function(x){return x.opponent===g2.opponent}).map(function(x){return x.oppGoalie}).concat([g2.oppGoalie]));
     h='<h3>'+(us?'Our goalie in net':'Opposing goalie in net')+'</h3><div class="mute">New shots will be credited to this goalie. Earlier shots stay with whoever was in net.</div><form data-form="goalie"><div class="pills">'+
       opts.map(function(o){return '<button type="button" data-action="pick-goalie" data-name="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div><label class="f">Name or jersey #</label><input name="name" value="'+esc(us?g2.ourGoalie:g2.oppGoalie)+'" required autocomplete="off">'+
       '<div class="row" style="margin-top:14px"><button type="button" class="grow" data-action="close-modal">Cancel</button><button type="submit" class="grow" style="background:var(--brand);color:#fff">Switch goalie</button></div><button type="button" style="width:100%;margin-top:8px" data-action="fix-name">Fix name on ALL shots this game</button><div class="mute" style="margin-top:6px">Use <b>Switch goalie</b> when a different goalie goes in net. Use <b>Fix name</b> to correct a name or number that was wrong or missing — it updates every shot already logged for this goalie in this game.</div></form>';
@@ -310,23 +336,186 @@ function render(keep){
   if(ui.view==='game'){$('#bar').innerHTML=barView();document.body.classList.add('hasbar')}
   else{$('#bar').innerHTML='';document.body.classList.remove('hasbar')}
   renderModal();
+  updateStatUI();
   window.scrollTo(0,keep?y:0);
 }
 var tt;function toast(m){var t=$('#toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(function(){t.className=''},1600)}
 
 /* ---------- export helpers ---------- */
-function backupText(){return JSON.stringify({app:'youth-hockey-shot-tracker',version:1,exported:new Date().toISOString(),settings:db.settings,games:db.games,shots:db.shots})}
+function backupText(){return JSON.stringify({app:'youth-hockey-shot-tracker',version:2,exported:new Date().toISOString(),settings:db.settings,games:G(),shots:S()})}
 function csvText(){
   var rows=[['date','opponent','period','goalie_side','goalie','result','x_ft','y_ft','zone','distance_ft','time']];
-  db.shots.forEach(function(s){var g=getGame(s.gameId)||{};rows.push([g.date,g.opponent,s.period,s.side==='us'?'ours':'opposing',s.goalie,s.result,s.x,s.y,zoneOf(s.x,s.y),dist(s),new Date(s.ts).toISOString()])});
+  S().forEach(function(s){var g=getGame(s.gameId)||{};rows.push([g.date,g.opponent,s.period,s.side==='us'?'ours':'opposing',s.goalie,s.result,s.x,s.y,zoneOf(s.x,s.y),dist(s),new Date(s.ts).toISOString()])});
   return rows.map(function(r){return r.map(function(c){c=c==null?'':String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\n');
 }
 function download(name,text,type){var b=new Blob([text],{type:type});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000)}
 function doImport(text){
   try{var o=JSON.parse(text);if(!o||!Array.isArray(o.games)||!Array.isArray(o.shots))throw 0;
-    if(!confirm('Replace ALL data on this phone with this backup ('+o.games.length+' games, '+o.shots.length+' shots)?'))return;
-    db=normalize(o);save();ui.view='home';render();toast('Backup restored');
+    if(!confirm('Replace ALL data on this phone'+(sync?' (and the team)':'')+' with this backup ('+o.games.length+' games, '+o.shots.length+' shots)?'))return;
+    var n=normalize({settings:o.settings,games:o.games,shots:o.shots});
+    ['games','shots'].forEach(function(k){
+      n[k]=n[k].filter(function(r){return r&&typeof r.id==='string'});
+      var keep={};n[k].forEach(function(r){keep[r.id]=1});
+      db[k].forEach(function(r){if(!keep[r.id]&&!r.del){r.del=true;touch(r)}});
+      var idx={};db[k].forEach(function(r,i){idx[r.id]=i});
+      n[k].forEach(function(r){r.del=false;touch(r);if(idx[r.id]!=null)db[k][idx[r.id]]=r;else db[k].push(r)});
+    });
+    db.settings=Object.assign({},n.settings);touch(db.settings);
+    save();ui.view='home';render();toast('Backup restored');
   }catch(e){alert('That does not look like a valid backup.')}
+}
+
+/* ---------- team sync (Firebase Realtime Database over HTTPS) ---------- */
+var SK='youthHockeyShotTracker.sync';
+var sync=null;
+try{var _s=JSON.parse(localStorage.getItem(SK));if(_s&&_s.url&&_s.code){_s.pushed=_s.pushed||{};_s.lastS=_s.lastS||0;_s.last=_s.last||0;sync=_s}}catch(e){}
+var stat={state:sync?'idle':'off',msg:''};
+function persistSync(){try{if(sync)localStorage.setItem(SK,JSON.stringify(sync))}catch(e){}}
+function api(cfg,path,opt){
+  opt=opt||{};
+  var ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort()},15000);
+  if(ctl)opt.signal=ctl.signal;
+  return fetch(cfg.url+'/teams/'+cfg.code+path,opt).then(function(r){
+    clearTimeout(to);
+    if(r.ok)return r.json();
+    return r.text().then(function(t){
+      var m;
+      if(r.status===401||r.status===403)m='Permission denied. The Firebase database rules have not been published yet.';
+      else if(r.status===400&&/index/i.test(t))m='The Firebase rules are missing the index lines. Paste the rules from the setup guide again and Publish.';
+      else if(r.status===404)m='Database address not found. Check it is copied exactly.';
+      else m='Server error '+r.status;
+      var e=new Error(m);e.fatal=true;throw e;
+    });
+  },function(){clearTimeout(to);var e=new Error('No connection');e.offline=true;throw e});
+}
+function cleanRec(kind,r,id){
+  if(!r||typeof r!=='object'||!/^[A-Za-z0-9]{3,40}$/.test(id)||typeof r.u!=='number')return null;
+  var o={id:id,u:r.u,del:r.del===true};
+  if(kind==='games'){
+    o.opponent=String(r.opponent==null?'':r.opponent).slice(0,80);o.date=String(r.date||'').slice(0,10);
+    o.ourGoalie=String(r.ourGoalie||'Our Goalie').slice(0,60);o.oppGoalie=String(r.oppGoalie||'Opp Goalie').slice(0,60);
+    o.period=['1','2','3','OT'].indexOf(String(r.period))>=0?String(r.period):'1';o.created=typeof r.created==='number'?r.created:r.u;
+  }else{
+    var x=Number(r.x),y=Number(r.y);if(!isFinite(x)||!isFinite(y))return null;
+    o.gameId=String(r.gameId||'');o.side=r.side==='opp'?'opp':'us';o.goalie=String(r.goalie||'').slice(0,60);
+    o.period=['1','2','3','OT'].indexOf(String(r.period))>=0?String(r.period):'1';o.x=x;o.y=y;o.result=r.result==='goal'?'goal':'save';o.ts=typeof r.ts==='number'?r.ts:r.u;
+  }
+  return o;
+}
+function mergeIn(kind,remote){
+  var list=db[kind],idx={},changed=false;
+  list.forEach(function(r,i){idx[r.id]=i});
+  Object.keys(remote).forEach(function(id){
+    var r=cleanRec(kind,remote[id],id);if(!r)return;
+    var i=idx[id];
+    if(i==null){list.push(r);idx[id]=list.length-1;changed=true}
+    else if(r.u>list[i].u){list[i]=r;changed=true}
+    sync.pushed[id]=r.u;
+  });
+  return changed;
+}
+async function pull(){
+  var changed=false,maxS=sync.lastS,q='?orderBy=%22s%22&startAt='+Math.max(0,sync.lastS-2000);
+  var kinds=['games','shots'];
+  for(var k=0;k<kinds.length;k++){
+    var d=await api(sync,'/'+kinds[k]+'.json'+q);
+    if(d&&typeof d==='object'){
+      if(mergeIn(kinds[k],d))changed=true;
+      Object.keys(d).forEach(function(id){var v=d[id]&&d[id].s;if(typeof v==='number'&&v>maxS)maxS=v});
+    }
+  }
+  var st=await api(sync,'/settings.json');
+  if(st&&typeof st==='object'&&typeof st.u==='number'){
+    if(st.u>db.settings.u){
+      var gl=st.goalies;if(gl&&!Array.isArray(gl)&&typeof gl==='object')gl=Object.keys(gl).map(function(k){return gl[k]});
+      db.settings={team:String(st.team||'Our Team').slice(0,60),goalies:(Array.isArray(gl)?gl:[]).map(String),u:st.u};changed=true;
+    }
+    sync.pushed.settings=st.u;
+  }
+  sync.lastS=maxS;
+  return changed;
+}
+async function push(){
+  var cfg=sync,jobs=[];
+  ['games','shots'].forEach(function(k){
+    var batch={},n=0,marks=[];
+    db[k].forEach(function(r){
+      if(r.u>(cfg.pushed[r.id]||0)){
+        var c=JSON.parse(JSON.stringify(r));c.s={'.sv':'timestamp'};batch[r.id]=c;marks.push([r.id,r.u]);n++;
+        if(n>=150){jobs.push([k,batch,marks]);batch={};marks=[];n=0}
+      }
+    });
+    if(n)jobs.push([k,batch,marks]);
+  });
+  for(var j=0;j<jobs.length;j++){
+    await api(cfg,'/'+jobs[j][0]+'.json',{method:'PATCH',body:JSON.stringify(jobs[j][1])});
+    jobs[j][2].forEach(function(m){cfg.pushed[m[0]]=m[1]});persistSync();
+  }
+  if(db.settings.u>(cfg.pushed.settings||0)){
+    var su=db.settings.u;
+    await api(cfg,'/settings.json',{method:'PUT',body:JSON.stringify({team:db.settings.team,goalies:db.settings.goalies,u:su,s:{'.sv':'timestamp'}})});
+    cfg.pushed.settings=su;persistSync();
+  }
+}
+var syncing=false,again=false,syncTimer=null;
+async function doSync(){
+  if(!sync)return;
+  if(syncing){again=true;return}
+  syncing=true;setStat('syncing');
+  try{
+    var changed=await pull();
+    await push();
+    sync.last=Date.now();persistSync();setStat('ok');
+    if(changed){persist();if(!ui.modal&&ui.view!=='settings')render(true)}
+  }catch(e){
+    setStat(e.offline?'offline':'err',e.message||'Sync problem');
+    if(!e.offline&&!e.fatal&&window.console)console.log(e);
+  }
+  syncing=false;
+  if(again){again=false;scheduleSync()}
+}
+function scheduleSync(){if(!sync)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,700)}
+function setStat(state,msg){stat.state=state;stat.msg=msg||'';updateStatUI()}
+function statText(){
+  if(!sync)return '';
+  if(stat.state==='syncing')return '☁ Syncing…';
+  if(stat.state==='err')return '⚠ '+stat.msg;
+  if(stat.state==='offline')return '☁ Offline – changes will sync when you are back online';
+  if(sync.last)return '☁ Team synced · '+new Date(sync.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return '☁ Connecting…';
+}
+function updateStatUI(){
+  var t=statText();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stat]'),function(el){el.textContent=sync?t:'☁ Team sync is off – tap to set up'});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stat-on]'),function(el){el.textContent=t});
+}
+function inviteCode(){return sync?btoa(JSON.stringify({v:1,u:sync.url,c:sync.code})):''}
+function cleanUrl(u){return String(u||'').trim().replace(/\.json.*$/i,'').replace(/\/+$/,'')}
+function parseInvite(text){
+  var m=String(text||'').match(/[A-Za-z0-9+\/=]{20,}/g)||[];
+  for(var i=0;i<m.length;i++){try{var o=JSON.parse(atob(m[i]));if(o&&typeof o.u==='string'&&typeof o.c==='string')return {url:cleanUrl(o.u),code:o.c}}catch(e){}}
+  return null;
+}
+function validUrl(u){return /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(u)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)}
+function newCode(){
+  var al='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(16),o='';
+  (window.crypto||window.msCrypto).getRandomValues(a);
+  for(var i=0;i<16;i++){o+=al[a[i]%al.length];if(i%4===3&&i<15)o+='-'}
+  return o;
+}
+async function connect(url,code,joining){
+  if(!validUrl(url)){alert('That does not look like a Firebase database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app');return}
+  if(!/^[a-z0-9-]{10,40}$/.test(code)){alert('The team code is not valid.');return}
+  var cfg={url:url,code:code,pushed:{},lastS:0,last:0};
+  toast('Connecting…');
+  try{
+    await api(cfg,'/settings.json');
+    await api(cfg,'/ping.json',{method:'PATCH',body:JSON.stringify({t:{'.sv':'timestamp'}})});
+  }catch(e){alert('Could not connect.\n\n'+(e.offline?'No connection to Firebase. Check the address and your internet.':e.message));return}
+  sync=cfg;persistSync();stat={state:'idle',msg:''};
+  render();doSync();
+  toast(joining?'Joined team':'Team sync is on');
 }
 
 /* ---------- actions ---------- */
@@ -335,62 +524,82 @@ function relPoint(svg,e){
   var x=vb.x+(e.clientX-r.left)/r.width*vb.width,y=vb.y+(e.clientY-r.top)/r.height*vb.height;
   return {x:Math.round(Math.min(84,Math.max(1,x))*10)/10,y:Math.round(Math.min(99,Math.max(19,y))*10)/10};
 }
+function addGoalie(n){if(n&&n!=='Our Goalie'&&db.settings.goalies.indexOf(n)<0){db.settings.goalies.push(n);touch(db.settings)}}
 var act={
   nav:function(el){ui.view=el.dataset.view;ui.pending=null;render()},
   'new-game':function(){ui.modal={type:'newgame'};renderModal()},
   'close-modal':function(){ui.modal=null;renderModal()},
   'open-game':function(el){ui.gameId=el.dataset.id;ui.view='game';ui.side='us';ui.pending=null;render()},
   side:function(el){ui.side=el.dataset.side;ui.pending=null;render(true)},
-  period:function(el){var g=getGame(ui.gameId);g.period=el.dataset.p;save();render(true)},
+  period:function(el){var g=getGame(ui.gameId);g.period=el.dataset.p;touch(g);save();render(true)},
   rink:function(el,e){ui.pending=relPoint(el,e);render(true)},
   'cancel-pending':function(){ui.pending=null;render(true)},
   record:function(el){
     var g=getGame(ui.gameId);if(!g||!ui.pending)return;
-    var s={id:uid(),gameId:g.id,side:ui.side,goalie:ui.side==='us'?g.ourGoalie:g.oppGoalie,period:g.period||'1',x:ui.pending.x,y:ui.pending.y,result:el.dataset.result,ts:Date.now()};
+    var s={id:uid(),gameId:g.id,side:ui.side,goalie:ui.side==='us'?g.ourGoalie:g.oppGoalie,period:g.period||'1',x:ui.pending.x,y:ui.pending.y,result:el.dataset.result,ts:Date.now(),u:tick()};
     db.shots.push(s);save();ui.pending=null;render(true);toast((s.result==='goal'?'Goal':'Save')+' · '+zoneOf(s.x,s.y));
   },
   undo:function(){
-    var g=getGame(ui.gameId);var i=-1;
-    for(var k=db.shots.length-1;k>=0;k--){if(db.shots[k].gameId===g.id){i=k;break}}
-    if(i>=0){db.shots.splice(i,1);save();render(true);toast('Last shot removed')}
+    var g=getGame(ui.gameId);var last=null;
+    S().forEach(function(s){if(s.gameId===g.id&&(!last||s.ts>=last.ts))last=s});
+    if(last){last.del=true;touch(last);save();render(true);toast('Last shot removed')}
   },
-  'del-shot':function(el){if(!confirm('Delete this shot?'))return;db.shots=db.shots.filter(function(s){return s.id!==el.dataset.id});save();render(true)},
+  'del-shot':function(el){
+    if(!confirm('Delete this shot?'))return;
+    db.shots.forEach(function(s){if(s.id===el.dataset.id&&!s.del){s.del=true;touch(s)}});save();render(true)
+  },
   'goalie-edit':function(){ui.modal={type:'goalie',side:ui.side};renderModal()},
   'pick-goalie':function(el){var i=document.querySelector('#modal input[name=name]');if(i)i.value=el.dataset.name},
   'fix-name':function(){
     var inp=document.querySelector('#modal input[name=name]');var n=inp?inp.value.trim():'';if(!n){alert('Type the correct name first.');return}
-    var g=getGame(ui.gameId),us=ui.modal.side==='us',old=us?g.ourGoalie:g.oppGoalie;
-    db.shots.forEach(function(s){if(s.gameId===g.id&&s.side===ui.modal.side&&s.goalie===old)s.goalie=n});
-    if(us){g.ourGoalie=n;if(db.settings.goalies.indexOf(n)<0)db.settings.goalies.push(n)}else g.oppGoalie=n;
-    save();ui.modal=null;render(true);toast('Renamed to '+n);
+    var g=getGame(ui.gameId),side=ui.modal.side,us=side==='us',old=us?g.ourGoalie:g.oppGoalie;
+    db.shots.forEach(function(s){if(!s.del&&s.gameId===g.id&&s.side===side&&s.goalie===old){s.goalie=n;touch(s)}});
+    if(us){g.ourGoalie=n;addGoalie(n)}else g.oppGoalie=n;
+    touch(g);save();ui.modal=null;render(true);toast('Renamed to '+n);
   },
   'rename-analyze':function(){
     var a=ui.an;if(a.goalie==='all')return;
-    var sh=db.shots.filter(function(s){return s.side===a.side&&goalieLabel(s)===a.goalie});if(!sh.length)return;
+    var sh=S().filter(function(s){return s.side===a.side&&goalieLabel(s)===a.goalie});if(!sh.length)return;
     var old=sh[0].goalie;var nn=prompt('Rename "'+old+'" to:',old);if(!nn||!(nn=nn.trim())||nn===old)return;
     var gids=uniq(sh.map(function(s){return s.gameId}));
     if(!confirm('Rename "'+old+'" to "'+nn+'" in '+gids.length+' game(s)?'))return;
-    sh.forEach(function(s){s.goalie=nn});
-    db.games.forEach(function(g){if(gids.indexOf(g.id)<0)return;if(a.side==='us'&&g.ourGoalie===old)g.ourGoalie=nn;if(a.side==='opp'&&g.oppGoalie===old)g.oppGoalie=nn});
-    if(a.side==='us'){var i=db.settings.goalies.indexOf(old);if(i>=0)db.settings.goalies[i]=nn;db.settings.goalies=uniq(db.settings.goalies)}
+    sh.forEach(function(s){s.goalie=nn;touch(s)});
+    G().forEach(function(g){if(gids.indexOf(g.id)<0)return;if(a.side==='us'&&g.ourGoalie===old){g.ourGoalie=nn;touch(g)}if(a.side==='opp'&&g.oppGoalie===old){g.oppGoalie=nn;touch(g)}});
+    if(a.side==='us'){var i=db.settings.goalies.indexOf(old);if(i>=0)db.settings.goalies[i]=nn;db.settings.goalies=uniq(db.settings.goalies);touch(db.settings)}
     save();a.goalie='all';render(true);toast('Renamed to '+nn);
   },
   'edit-game':function(){ui.modal={type:'editgame'};renderModal()},
   'del-game':function(){
-    var g=getGame(ui.gameId);if(!confirm('Delete the game vs '+g.opponent+' and all its shots?'))return;
-    db.shots=db.shots.filter(function(s){return s.gameId!==g.id});db.games=db.games.filter(function(x){return x.id!==g.id});
+    var g=getGame(ui.gameId);if(!confirm('Delete the game vs '+g.opponent+' and all its shots'+(sync?' (for every coach on the team)':'')+'?'))return;
+    db.shots.forEach(function(s){if(s.gameId===g.id&&!s.del){s.del=true;touch(s)}});
+    g.del=true;touch(g);
     save();ui.modal=null;ui.view='home';render();
   },
   'an-side':function(el){ui.an.side=el.dataset.side;ui.an.goalie='all';render(true)},
   'an-show':function(el){ui.an.show=el.dataset.show;render(true)},
   'toggle-game':function(el){
-    var a=ui.an;var cur=new Set(a.games?a.games:db.games.map(function(g){return g.id}));
+    var a=ui.an;var cur=new Set(a.games?a.games:G().map(function(g){return g.id}));
     if(cur.has(el.dataset.id))cur.delete(el.dataset.id);else cur.add(el.dataset.id);
     a.games=Array.from(cur);a.open=true;render(true);
   },
   'games-all':function(){ui.an.games=null;ui.an.open=true;render(true)},
   'games-none':function(){ui.an.games=[];ui.an.open=true;render(true)},
-  'rm-goalie':function(el){db.settings.goalies=db.settings.goalies.filter(function(n){return n!==el.dataset.name});save();render(true)},
+  'rm-goalie':function(el){db.settings.goalies=db.settings.goalies.filter(function(n){return n!==el.dataset.name});touch(db.settings);save();render(true)},
+  'sync-now':function(){doSync();toast('Syncing…')},
+  'sync-share':function(){
+    var t='Join our hockey Shot Tracker team. On your phone open the app from your Home Screen, tap ⚙︎ Settings → Team sync, paste this invite code under "Joining a team", and tap Join team:\n\n'+inviteCode();
+    if(navigator.share)navigator.share({title:'Shot Tracker team invite',text:t}).catch(function(){});
+    else act['sync-copy']();
+  },
+  'sync-copy':function(){
+    var t=inviteCode();
+    var fb=function(){var ta=$('#invite');if(ta){ta.select();try{document.execCommand('copy');toast('Invite code copied')}catch(e){toast('Press and hold the code to copy')}}};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Invite code copied')},fb);else fb();
+  },
+  'sync-off':function(){
+    if(!confirm('Stop syncing on this phone? Games already here stay on this phone, but new games will no longer be shared. The team’s data stays online and other coaches are not affected.'))return;
+    sync=null;try{localStorage.removeItem(SK)}catch(e){};stat={state:'off',msg:''};render(true);
+  },
   'share-json':function(){
     var t=backupText();var d=todayStr();
     try{
@@ -410,28 +619,50 @@ var act={
   'export-csv':function(){download('shot-tracker-shots-'+todayStr()+'.csv',csvText(),'text/csv')},
   'pick-file':function(){$('#file').click()},
   'erase-all':function(){
-    if(!confirm('Erase ALL games, shots and goalies on this phone?'))return;
+    if(!confirm('Erase ALL games, shots and goalies'+(sync?' — for EVERY coach on the team —':' on this phone')+'?'))return;
     if(!confirm('Really erase everything? This cannot be undone.'))return;
-    db=normalize({});save();ui.view='home';render();
+    db.games.forEach(function(g){if(!g.del){g.del=true;touch(g)}});
+    db.shots.forEach(function(x){if(!x.del){x.del=true;touch(x)}});
+    db.settings={team:'Our Team',goalies:[],u:0};touch(db.settings);
+    save();ui.view='home';render();
   }
 };
 var forms={
   newgame:function(f){
     var d=new FormData(f);var g={id:uid(),opponent:(d.get('opponent')||'').trim()||'Opponent',date:d.get('date')||todayStr(),
-      ourGoalie:(d.get('our')||'').trim()||'Our Goalie',oppGoalie:(d.get('opp')||'').trim()||'Opp Goalie',period:'1',created:Date.now()};
-    db.games.push(g);if(db.settings.goalies.indexOf(g.ourGoalie)<0&&g.ourGoalie!=='Our Goalie')db.settings.goalies.push(g.ourGoalie);
+      ourGoalie:(d.get('our')||'').trim()||'Our Goalie',oppGoalie:(d.get('opp')||'').trim()||'Opp Goalie',period:'1',created:Date.now(),u:tick()};
+    db.games.push(g);addGoalie(g.ourGoalie);
     save();ui.modal=null;ui.gameId=g.id;ui.view='game';ui.side='us';ui.pending=null;render();
   },
-  editgame:function(f){var d=new FormData(f);var g=getGame(ui.gameId);g.opponent=(d.get('opponent')||'').trim()||g.opponent;g.date=d.get('date')||g.date;save();ui.modal=null;render(true)},
+  editgame:function(f){var d=new FormData(f);var g=getGame(ui.gameId);g.opponent=(d.get('opponent')||'').trim()||g.opponent;g.date=d.get('date')||g.date;touch(g);save();ui.modal=null;render(true)},
   goalie:function(f){
     var n=(new FormData(f).get('name')||'').trim();if(!n)return;var g=getGame(ui.gameId);
-    if(ui.modal.side==='us'){g.ourGoalie=n;if(db.settings.goalies.indexOf(n)<0)db.settings.goalies.push(n)}else g.oppGoalie=n;
-    save();ui.modal=null;render(true);toast('Goalie changed to '+n);
+    if(ui.modal.side==='us'){g.ourGoalie=n;addGoalie(n)}else g.oppGoalie=n;
+    touch(g);save();ui.modal=null;render(true);toast('Goalie changed to '+n);
   },
-  team:function(f){db.settings.team=(new FormData(f).get('team')||'').trim()||'Our Team';save();toast('Saved')},
-  addgoalie:function(f){var n=(new FormData(f).get('name')||'').trim();if(n&&db.settings.goalies.indexOf(n)<0){db.settings.goalies.push(n);save()}render(true)},
-  'import':function(f){var t=(new FormData(f).get('text')||'').trim();if(!t){alert('Paste the backup text first.');return}doImport(t)}
+  team:function(f){db.settings.team=(new FormData(f).get('team')||'').trim()||'Our Team';touch(db.settings);save();toast('Saved')},
+  addgoalie:function(f){var n=(new FormData(f).get('name')||'').trim();addGoalie(n);save();render(true)},
+  'import':function(f){var t=(new FormData(f).get('text')||'').trim();if(!t){alert('Paste the backup text first.');return}doImport(t)},
+  syncnew:function(f){
+    var url=cleanUrl(new FormData(f).get('url'));
+    if(!url){alert('Paste your Firebase database address first.');return}
+    if(!confirm('Create a new team and upload the games on this phone to it?'))return;
+    connect(url,newCode(),false);
+  },
+  syncjoin:function(f){
+    var inv=parseInvite(new FormData(f).get('invite'));
+    if(!inv){alert('That invite code was not recognised. Paste the whole code.');return}
+    if(!confirm('Join this team? Any games already on this phone will be added to the team as well.'))return;
+    connect(inv.url,inv.code,true);
+  }
 };
+function startSync(){
+  setInterval(function(){if(sync&&!document.hidden)doSync()},10000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)doSync()});
+  window.addEventListener('online',function(){doSync()});
+  window.addEventListener('pageshow',function(){doSync()});
+  if(sync)doSync();
+}
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-action]');if(!el)return;
   var fn=act[el.dataset.action];if(fn)fn(el,e);
@@ -446,6 +677,7 @@ document.addEventListener('toggle',function(e){if(e.target.dataset&&e.target.dat
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 render();
+startSync();
 })();
 </script>
 </body>

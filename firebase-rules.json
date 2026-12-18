@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "teams": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        "games": { ".indexOn": ["s"] },
+        "shots": { ".indexOn": ["s"] }
+      }
+    }
+  }
+}
