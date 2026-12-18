@@ -92,6 +92,10 @@ textarea.ro{min-height:64px;font-size:12px;word-break:break-all}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pills button{min-height:44px;border-radius:999px;font-size:16px}
 .pills button.on{background:var(--brand);color:#fff}
+.gamelist{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.gamelist button{text-align:left;border-radius:12px;min-height:50px;padding:6px 12px;line-height:1.25;font-weight:600}
+.gamelist button small{display:block;font-weight:500;font-size:12.5px;opacity:.85}
+.gamelist button.on{background:var(--brand);color:#fff}
 .danger{background:rgba(220,38,38,.12);color:var(--goal)}
 .log{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;color:#fff}
@@ -177,6 +181,24 @@ function getGame(id){return G().find(function(g){return g.id===id})}
 function sortedGames(){return G().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0)})}
 function goalieLabel(s){if(s.side==='us')return s.goalie;var g=getGame(s.gameId);return s.goalie+' ('+(g?g.opponent:'?')+')'}
 function uniq(a){return a.filter(function(v,i){return v&&a.indexOf(v)===i})}
+/* goalies who played in a game on one side: anyone with shots in it, plus the goalie currently set for it */
+function gameGoalies(g,side){
+  var names=S().filter(function(s){return s.gameId===g.id&&s.side===side}).map(function(s){return s.goalie});
+  var cur=side==='us'?g.ourGoalie:g.oppGoalie,def=side==='us'?OUR_DEFAULT:OPP_DEFAULT;
+  if(cur&&cur!==def)names.push(cur);
+  return uniq(names);
+}
+function gameLabels(g,side){return gameGoalies(g,side).map(function(n){return side==='us'?n:n+' ('+g.opponent+')'})}
+/* Analyze: which goalies exist on this side, and which games the chosen goalie played in */
+function analyzeCtx(){
+  var a=ui.an,all=sortedGames();
+  var names=uniq(all.reduce(function(acc,g){return acc.concat(gameLabels(g,a.side))},[])).sort();
+  if(a.goalie!=='all'&&names.indexOf(a.goalie)<0){a.goalie='all';a.games=null}
+  var elig=a.goalie==='all'?all:all.filter(function(g){return gameLabels(g,a.side).indexOf(a.goalie)>=0});
+  var ids=elig.map(function(g){return g.id});
+  var sel=new Set((a.games?a.games:ids).filter(function(id){return ids.indexOf(id)>=0}));
+  return {names:names,elig:elig,ids:ids,sel:sel};
+}
 
 /* ---------- rink drawing (ice colour: blue = our goalie, orange = opposing goalie) ---------- */
 var ICE={us:{fill:'#dcecff',edge:'#1d4ed8',crease:'#b5d6ff'},opp:{fill:'#ffe3c4',edge:'#c2410c',crease:'#ffc58f'}};
@@ -259,19 +281,18 @@ function gameView(){
 }
 
 function analyzeView(){
-  var a=ui.an,gs=sortedGames();
-  var sel=new Set(a.games?a.games:gs.map(function(g){return g.id}));
-  var pool=S().filter(function(s){return s.side===a.side&&sel.has(s.gameId)});
-  var names=uniq(pool.map(goalieLabel)).sort();
-  if(a.goalie!=='all'&&names.indexOf(a.goalie)<0)a.goalie='all';
+  var a=ui.an,gs=sortedGames(),ctx=analyzeCtx();
+  var pool=S().filter(function(s){return s.side===a.side&&ctx.sel.has(s.gameId)});
   var shots=a.goalie==='all'?pool:pool.filter(function(s){return goalieLabel(s)===a.goalie});
+  var shotNames=uniq(shots.map(goalieLabel)).sort();
   var st=stats(shots);
   var shown=a.show==='all'?shots:shots.filter(function(s){return s.result===(a.show==='goals'?'goal':'save')});
   var h='<header class="top"><button data-action="nav" data-view="home" aria-label="Back">‹</button><h1>Analyze</h1></header><main>';
   h+='<div class="chips"><button class="'+(a.side==='us'?'on':'')+'" data-action="an-side" data-side="us">Our goalies</button><button class="'+(a.side==='opp'?'on':'')+'" data-action="an-side" data-side="opp">Opposing goalies</button></div>';
-  h+='<div class="card"><label class="f" style="margin-top:0">Goalie</label><select data-change="an-goalie"><option value="all">All goalies</option>'+names.map(function(n){return '<option value="'+esc(n)+'"'+(n===a.goalie?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+(a.goalie!=='all'?'<button style="width:100%;margin-top:8px" data-action="rename-analyze">✎ Rename this goalie everywhere</button>':'');
-  h+='<details data-det="games" '+(a.open?'open':'')+'><summary>Games included: '+sel.size+' of '+gs.length+'</summary><div class="row" style="margin-bottom:6px"><button class="grow" data-action="games-all">Select all</button><button class="grow" data-action="games-none">Clear</button></div><div class="pills" style="flex-direction:column;flex-wrap:nowrap">'+
-    gs.map(function(g){var on=sel.has(g.id);return '<button style="text-align:left;border-radius:12px" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-action="toggle-game" data-id="'+g.id+'">'+(on?'✓ ':'○ ')+esc(g.date)+' · vs '+esc(g.opponent)+'</button>'}).join('')+'</div></details></div>';
+  h+='<div class="card"><label class="f" style="margin-top:0">Goalie</label><select data-change="an-goalie"><option value="all">All goalies</option>'+ctx.names.map(function(n){return '<option value="'+esc(n)+'"'+(n===a.goalie?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+(a.goalie!=='all'?'<button style="width:100%;margin-top:8px" data-action="rename-analyze">✎ Rename this goalie everywhere</button>':'');
+  h+='<details data-det="games" '+(a.open?'open':'')+'><summary>'+(a.goalie==='all'?'Games included: ':esc(a.goalie)+' played in ')+ctx.sel.size+' of '+ctx.elig.length+' game'+(ctx.elig.length===1?'':'s')+'</summary><div class="row" style="margin-bottom:6px"><button class="grow" data-action="games-all">Select all</button><button class="grow" data-action="games-none">Clear</button></div><div class="gamelist">'+
+    ctx.elig.map(function(g){var on=ctx.sel.has(g.id);var gl=gameLabels(g,a.side);
+      return '<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-action="toggle-game" data-id="'+g.id+'">'+(on?'✓ ':'○ ')+esc(g.date)+' · vs '+esc(g.opponent)+'<small>'+(a.side==='us'?'Our goalie: ':'Opp goalie: ')+(gl.length?esc(a.side==='us'?gl.join(', '):gameGoalies(g,'opp').join(', ')):'not set')+'</small></button>'}).join('')+'</div></details></div>';
   if(!gs.length)return h+'<div class="empty">Track a game first, then come back to analyze.</div></main>';
   h+='<div class="kpis"><div class="kpi"><b>'+st.n+'</b><span>Shots</span></div><div class="kpi"><b>'+st.s+'</b><span>Saves</span></div><div class="kpi"><b>'+st.g+'</b><span>Goals</span></div><div class="kpi"><b>'+svp(st.s,st.n)+'</b><span>SV%</span></div></div>';
   h+='<div class="chips">'+[['all','All shots'],['goals','Goals only'],['saves','Saves only']].map(function(x){return '<button class="'+(a.show===x[0]?'on':'')+'" data-action="an-show" data-show="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
@@ -281,7 +302,7 @@ function analyzeView(){
   ZONES.forEach(function(z){var zs=stats(shots.filter(function(s){return zoneOf(s.x,s.y)===z}));if(zs.n)h+='<tr><td>'+z+'</td><td>'+zs.n+'</td><td>'+zs.g+'</td><td>'+zs.s+'</td><td>'+svp(zs.s,zs.n)+'</td></tr>'});
   h+='</table><div class="mute" style="margin-top:6px">Left/Right are as shown on the diagram.</div></div>';
   h+='<div class="card"><h2>By goalie</h2><table><tr><th>Goalie</th><th>GP</th><th>SA</th><th>GA</th><th>SV%</th></tr>';
-  names.forEach(function(n){var gsh=pool.filter(function(s){return goalieLabel(s)===n});var q=stats(gsh);var gp=uniq(gsh.map(function(s){return s.gameId})).length;
+  shotNames.forEach(function(n){var gsh=shots.filter(function(s){return goalieLabel(s)===n});var q=stats(gsh);var gp=uniq(gsh.map(function(s){return s.gameId})).length;
     h+='<tr><td>'+esc(n)+'</td><td>'+gp+'</td><td>'+q.n+'</td><td>'+q.g+'</td><td>'+svp(q.s,q.n)+'</td></tr>'});
   h+='</table></div>';
   h+='<div class="card"><h2>By game</h2><table><tr><th>Game</th><th>SA</th><th>GA</th><th>SV%</th></tr>';
@@ -643,9 +664,10 @@ var act={
   },
   'rename-analyze':function(){
     var a=ui.an;if(a.goalie==='all')return;
-    var sh=S().filter(function(s){return s.side===a.side&&goalieLabel(s)===a.goalie});if(!sh.length)return;
-    var old=sh[0].goalie;var nn=prompt('Rename "'+old+'" to (updates all games):',old);if(nn==null)return;
-    if(renameGoalie(a.side,old,nn)){a.goalie='all';render(true);toast('Renamed to '+nn.trim())}
+    var sh=S().filter(function(s){return s.side===a.side&&goalieLabel(s)===a.goalie});
+    var old=sh.length?sh[0].goalie:a.goalie.replace(/ \([^()]*\)$/,'');
+    var nn=prompt('Rename "'+old+'" to (updates all games):',old);if(nn==null)return;
+    if(renameGoalie(a.side,old,nn)){a.goalie='all';a.games=null;render(true);toast('Renamed to '+nn.trim())}
   },
   'edit-game':function(){ui.pending=null;ui.modal={type:'editgame'};renderModal()},
   'del-game':function(){
@@ -654,10 +676,10 @@ var act={
     g.del=true;touch(g);
     save();ui.modal=null;ui.view='home';render();
   },
-  'an-side':function(el){ui.an.side=el.dataset.side;ui.an.goalie='all';render(true)},
+  'an-side':function(el){ui.an.side=el.dataset.side;ui.an.goalie='all';ui.an.games=null;render(true)},
   'an-show':function(el){ui.an.show=el.dataset.show;render(true)},
   'toggle-game':function(el){
-    var a=ui.an;var cur=new Set(a.games?a.games:G().map(function(g){return g.id}));
+    var a=ui.an,ctx=analyzeCtx();var cur=new Set(ctx.sel);
     if(cur.has(el.dataset.id))cur.delete(el.dataset.id);else cur.add(el.dataset.id);
     a.games=Array.from(cur);a.open=true;render(true);
   },
@@ -754,7 +776,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.id==='file'&&t.files&&t.files[0]){var r=new FileReader();r.onload=function(){doImport(String(r.result))};r.readAsText(t.files[0]);t.value='';return}
-  if(t.dataset&&t.dataset.change==='an-goalie'){ui.an.goalie=t.value;render(true)}
+  if(t.dataset&&t.dataset.change==='an-goalie'){ui.an.goalie=t.value;ui.an.games=null;ui.an.open=true;render(true)}
 });
 document.addEventListener('submit',function(e){var f=e.target;if(f.dataset&&f.dataset.form){e.preventDefault();forms[f.dataset.form](f)}});
 document.addEventListener('toggle',function(e){if(e.target.dataset&&e.target.dataset.det==='games')ui.an.open=e.target.open},true);
